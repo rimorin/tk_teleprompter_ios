@@ -26,6 +26,12 @@ struct PresenterView: View {
                 onTap: model.tapMovesCursor ? { model.goTo($0) } : nil
             )
             .ignoresSafeArea(edges: .horizontal)
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 40)
+                    Color.black
+                }
+            }
             .accessibilityLabel("Script")
             .accessibilityHint(model.tapMovesCursor ? "Tap a word to continue from there." : "")
         }
@@ -37,9 +43,11 @@ struct PresenterView: View {
             }
             .padding(.bottom, 8)
         }
+        #if DEBUG
         .overlay(alignment: .topTrailing) {
             if settings.diagnostics { DiagnosticsPanel(model: model).padding(.top, 64).padding(.trailing, 12) }
         }
+        #endif
         .environment(\.colorScheme, palette.isDark ? .dark : .light)
         .tint(Color(palette.accent))
         .statusBarHidden()
@@ -63,38 +71,44 @@ struct PresenterView: View {
     // MARK: Top bar
 
     private var topBar: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Button {
                     if model.active { confirmLeave = true } else { onLeave() }
                 } label: {
                     Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 44, height: 44)
                 }
+                .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel("Back to scripts")
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 4)
-                StatusPill(model: model).layoutPriority(1)
-                if let start = model.startedAt {
-                    TimelineView(.periodic(from: start, by: 1)) { context in
-                        Text(Duration.seconds(context.date.timeIntervalSince(start).rounded(.down))
-                            .formatted(.time(pattern: .minuteSecond)))
+                HStack(spacing: 12) {
+                    StatusPill(model: model)
+                    if let start = model.startedAt {
+                        TimelineView(.periodic(from: start, by: 1)) { context in
+                            Text(Duration.seconds(context.date.timeIntervalSince(start).rounded(.down))
+                                .formatted(.time(pattern: .minuteSecond)))
+                        }
+                        .font(.footnote.weight(.medium).monospacedDigit())
+                        .accessibilityLabel("Time speaking")
                     }
-                    .font(.subheadline.monospacedDigit())
-                    .accessibilityLabel("Time speaking")
+                    if let section = model.section, model.sections.count > 1 {
+                        Text("\(section + 1)/\(model.sections.count)")
+                            .font(.footnote.weight(.medium).monospacedDigit()).foregroundStyle(.secondary)
+                            .accessibilityLabel("Section \(section + 1) of \(model.sections.count)")
+                    }
                 }
-                if let section = model.section, model.sections.count > 1 {
-                    Text("\(section + 1)/\(model.sections.count)")
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                        .accessibilityLabel("Section \(section + 1) of \(model.sections.count)")
-                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .glassEffect(.regular, in: .capsule)
+                .layoutPriority(1)
             }
-            .padding(.horizontal, 8)
-            .padding(.trailing, 6)
             ProgressView(value: model.progress).progressViewStyle(.linear).tint(Color(palette.accent))
                 .accessibilityLabel("Progress through the script")
         }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
         .foregroundStyle(Color(palette.fg))
-        .background(.ultraThinMaterial)
     }
 
     // MARK: Toasts
@@ -242,9 +256,6 @@ struct StatusPill: View {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(label).font(.footnote.weight(.medium)).lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.thinMaterial, in: .capsule)
         .accessibilityElement(children: .combine)
         .accessibilityHint(hint ?? "")
     }

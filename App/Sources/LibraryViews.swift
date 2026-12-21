@@ -15,7 +15,9 @@ struct LibraryView: View {
                 NavigationLink(value: script.id) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(script.displayTitle).font(.headline).lineLimit(1)
-                        Text(script.text.prefix(140).replacingOccurrences(of: "\n", with: " "))
+                        Text(script.text.prefix(140).split(whereSeparator: \.isNewline)
+                            .map { $0.trimmingCharacters(in: .whitespaces).replacing(/^-\s+/, with: "• ") }
+                            .joined(separator: " "))
                             .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                         Text(script.modified, format: .relative(presentation: .named))
                             .font(.caption).foregroundStyle(.tertiary)
@@ -82,53 +84,51 @@ struct EditorView: View {
     private static let wordsPerMinute = 140.0
 
     var body: some View {
-        VStack(spacing: 0) {
-            TextField("Title", text: $script.title)
-                .font(.title2.weight(.semibold))
-                .padding(.horizontal)
-                .padding(.vertical, 10)
-            Divider()
-            TextEditor(text: $script.text)
-                .font(.body)
-                .focused($editing)
-                .scrollDismissesKeyboard(.interactively)
-                .padding(.horizontal, 12)
-                .overlay(alignment: .topLeading) {
-                    if script.text.isEmpty {
-                        Text("Write or paste your script. Blank lines separate paragraphs; lines starting with - or 1. are outline points.")
-                            .foregroundStyle(.tertiary).padding(.horizontal, 17).padding(.top, 8).allowsHitTesting(false)
+        TextEditor(text: $script.text)
+            .font(.body)
+            .focused($editing)
+            .scrollDismissesKeyboard(.interactively)
+            .padding(.horizontal, 12)
+            .overlay(alignment: .topLeading) {
+                if script.text.isEmpty {
+                    Text("Write or paste your script. Blank lines separate paragraphs; lines starting with - or 1. are outline points.")
+                        .foregroundStyle(.tertiary).padding(.horizontal, 17).padding(.top, 8).allowsHitTesting(false)
+                }
+            }
+            .navigationTitle(Binding(get: { script.displayTitle }, set: { script.title = $0 }))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if editing {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { editing = false } }
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    if let stats, stats.words > 0 {
+                        Text(summary(stats)).font(.footnote).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                     }
                 }
-        }
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                if let stats, stats.words > 0 {
-                    Text(summary(stats)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        editing = false
+                        library.update(script)
+                        present(script)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "play.fill")
+                            Text("Present")
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.indigo)
+                    .disabled(stats?.words ?? 0 == 0)
                 }
-                Spacer()
-                Button {
-                    editing = false
-                    library.update(script)
-                    present(script)
-                } label: {
-                    Label("Present", systemImage: "play.fill").frame(minHeight: 36)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(stats?.words ?? 0 == 0)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(.bar)
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if editing { Button("Done") { editing = false } }
-        }
-        .task(id: script.text) {
-            try? await Task.sleep(for: .milliseconds(250))
-            stats = try? await ScriptStatsCounter.shared.stats(for: script.text)
-        }
-        .onChange(of: script) { library.update($1) }
+            .task(id: script.text) {
+                try? await Task.sleep(for: .milliseconds(250))
+                stats = try? await ScriptStatsCounter.shared.stats(for: script.text)
+            }
+            .onChange(of: script) { library.update($1) }
     }
 
     private func summary(_ stats: ScriptStats) -> String {
@@ -156,13 +156,19 @@ struct AppSettingsView: View {
                     Text("Speech is recognized on this iPhone. Audio and your scripts never leave it.")
                 }
                 DisplaySection(display: $settings.display)
-                Section("Diagnostics") {
+                #if DEBUG
+                Section {
                     Toggle("Show diagnostics while presenting", isOn: $settings.diagnostics)
                     NavigationLink("Engine bench") { BenchView() }
                     NavigationLink("Session heat and battery") { SessionsView() }
-                }
-                Section {
                     LabeledContent("Matcher", value: CoreSession.coreVersion)
+                } header: {
+                    Text("Diagnostics")
+                } footer: {
+                    Text("Debug builds only. The web app's matcher, running in JavaScriptCore.")
+                }
+                #endif
+                Section {
                     NavigationLink("Acknowledgements") {
                         ScrollView {
                             Text(try! String(contentsOf: Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt")!, encoding: .utf8))
@@ -174,8 +180,6 @@ struct AppSettingsView: View {
                     }
                     Link("Privacy policy", destination: URL(string: "https://rimorin.github.io/tk_teleprompter/privacy/")!)
                     Link("Support", destination: URL(string: "https://rimorin.github.io/tk_teleprompter/support/")!)
-                } footer: {
-                    Text("The web app's matcher, running in JavaScriptCore.")
                 }
             }
             .navigationTitle("Settings")

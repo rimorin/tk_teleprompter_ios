@@ -19,21 +19,21 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var summary: String {
         switch self {
-        case .appleSpeech: "Built into iOS. No download inside the app."
-        case .parakeet: "NVIDIA Parakeet 120M on the Neural Engine. Confirms words as you speak."
-        case .moonshine: "Moonshine v2 Small on the CPU. Also runs on Android."
-        case .nemotron: "NVIDIA Nemotron 0.6B. Most accurate, heaviest."
-        case .appleDictation: "Older Apple model that listens for your script's rare words."
+        case .appleSpeech: "Built into iOS"
+        case .parakeet: "Fast and accurate"
+        case .moonshine: "Small open-source model"
+        case .nemotron: "Largest model"
+        case .appleDictation: "Listens for your script's rare words"
         }
     }
 
-    /// Approximate one-time download, for the settings screen.
-    public var downloadSize: String {
+    /// Approximate one-time download inside the app; nil when iOS manages the model.
+    public var downloadSize: String? {
         switch self {
-        case .appleSpeech, .appleDictation: "Managed by iOS"
-        case .parakeet: "~250 MB"
-        case .moonshine: "~250 MB"
-        case .nemotron: "~700 MB"
+        case .appleSpeech, .appleDictation: nil
+        case .parakeet: "250 MB"
+        case .moonshine: "250 MB"
+        case .nemotron: "700 MB"
         }
     }
 

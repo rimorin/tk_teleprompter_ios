@@ -31,11 +31,13 @@ struct PresenterSettings: View {
                 } footer: {
                     Text("A simulated speaker reads from where you are, so you can see how following looks.")
                 }
+                #if DEBUG
                 Section {
                     Toggle("Show diagnostics", isOn: $settings.diagnostics)
                 } footer: {
                     Text("Live transcript and matcher decisions, on screen only.")
                 }
+                #endif
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -111,22 +113,26 @@ struct EngineList: View {
 
     var body: some View {
         ForEach(EngineKind.allCases) { kind in
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: selection == kind ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selection == kind ? Color.accentColor : .secondary)
-                    .font(.title3)
-                VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(kind.name)
-                    Text(kind.summary).font(.caption).foregroundStyle(.secondary)
-                    if let failure = failure[kind] {
-                        Text(failure).font(.caption).foregroundStyle(.red)
-                    }
+                    Text(detail(kind)).font(.footnote).foregroundStyle(failure[kind] == nil ? .secondary : Color.red)
                     if let p = progress[kind] {
                         ProgressView(value: p).accessibilityLabel("Downloading \(kind.name)")
                     }
                 }
                 Spacer(minLength: 0)
-                status(kind)
+                if installed[kind] == nil {
+                    ProgressView()
+                } else if installed[kind] == false, progress[kind] == nil {
+                    Button("Get") { download(kind) }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityLabel("Download \(kind.name)")
+                }
+                if selection == kind {
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint)
+                }
             }
             .contentShape(.rect)
             .onTapGesture { selection = kind }
@@ -138,20 +144,10 @@ struct EngineList: View {
         }
     }
 
-    @ViewBuilder private func status(_ kind: EngineKind) -> some View {
-        switch installed[kind] {
-        case nil: ProgressView()
-        case true?: Text("On iPhone").font(.caption).foregroundStyle(.secondary)
-        case false?:
-            if progress[kind] == nil {
-                Button("Download") { download(kind) }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Download \(kind.name), \(kind.downloadSize)")
-                    .overlay(alignment: .bottom) {
-                        Text(kind.downloadSize).font(.caption2).foregroundStyle(.secondary).fixedSize().offset(y: 18)
-                    }
-            }
-        }
+    private func detail(_ kind: EngineKind) -> String {
+        if let failure = failure[kind] { return failure }
+        guard installed[kind] == false, let size = kind.downloadSize else { return kind.summary }
+        return "\(kind.summary) · \(size)"
     }
 
     private func download(_ kind: EngineKind) {

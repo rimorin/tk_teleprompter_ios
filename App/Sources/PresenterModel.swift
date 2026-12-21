@@ -96,10 +96,14 @@ import TeleprompterCore
             }
             let engine = currentEngine()
             if !(await engine.isInstalled()) {
-                error = "\(engine.kind.name) is not downloaded yet. Download it in Settings › Voice."
-                return
+                guard engine.kind.downloadSize == nil else {
+                    error = "\(engine.kind.name) is not downloaded yet. Download it in Settings › Voice."
+                    return
+                }
+                notice = "Getting \(engine.kind.name) from Apple. This happens once."
             }
             try await engine.prepare { _ in }
+            notice = nil
             try configureAudioSession()
             let capture = AudioCapture()
             meter = VoiceLevel()
@@ -127,6 +131,7 @@ import TeleprompterCore
         } catch {
             capture?.stop()
             capture = nil
+            notice = nil
             self.error = error.localizedDescription
         }
     }
