@@ -73,7 +73,7 @@ struct PresenterView: View {
                 .accessibilityLabel("Back to scripts")
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 4)
-                StatusPill(model: model)
+                StatusPill(model: model).layoutPriority(1)
                 if let start = model.startedAt {
                     TimelineView(.periodic(from: start, by: 1)) { context in
                         Text(Duration.seconds(context.date.timeIntervalSince(start).rounded(.down))
@@ -280,9 +280,12 @@ private struct Toast: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: systemImage)
-            Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: systemImage)
+                Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 12)
             Spacer(minLength: 0)
             Button(action: dismiss) {
                 Image(systemName: "xmark").font(.footnote.weight(.bold)).frame(width: 44, height: 44)
@@ -291,6 +294,7 @@ private struct Toast: View {
             .accessibilityLabel("Dismiss")
         }
         .padding(.leading, 16)
+        .padding(.trailing, 4)
         .frame(maxWidth: 520)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
         .padding(.horizontal, 12)

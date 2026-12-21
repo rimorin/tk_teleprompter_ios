@@ -86,7 +86,7 @@ var TeleprompterCore = (() => {
     farMinDistinctiveness: 8,
     farUniquenessMargin: 0.15,
     farCompetitorMinGap: 12,
-    farConfirmWords: 14,
+    farConfirmWords: 10,
     farAgreementWindow: 25,
     farPendingMaxMisses: 2,
     uncertainAfterMisses: 2,
