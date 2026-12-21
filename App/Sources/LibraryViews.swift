@@ -163,6 +163,15 @@ struct AppSettingsView: View {
                 }
                 Section {
                     LabeledContent("Matcher", value: CoreSession.coreVersion)
+                    NavigationLink("Acknowledgements") {
+                        ScrollView {
+                            Text(try! String(contentsOf: Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt")!, encoding: .utf8))
+                                .font(.footnote)
+                                .textSelection(.enabled)
+                                .padding()
+                        }
+                        .navigationTitle("Acknowledgements")
+                    }
                 } footer: {
                     Text("The web app's matcher, running in JavaScriptCore.")
                 }

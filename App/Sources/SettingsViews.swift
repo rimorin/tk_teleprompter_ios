@@ -144,7 +144,7 @@ struct EngineList: View {
         case true?: Text("On iPhone").font(.caption).foregroundStyle(.secondary)
         case false?:
             if progress[kind] == nil {
-                Button("Get") { download(kind) }
+                Button("Download") { download(kind) }
                     .buttonStyle(.bordered)
                     .accessibilityLabel("Download \(kind.name), \(kind.downloadSize)")
                     .overlay(alignment: .bottom) {
