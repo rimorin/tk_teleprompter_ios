@@ -59,6 +59,7 @@ xcodebuild -project Teleprompter.xcodeproj -scheme Teleprompter \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build   # or `test` for the UI smoke test
 scripts/sync-core.sh                             # rebuild the core in ../talk_teleprompter and vendor it here
 (cd Packages/TeleprompterKit && swift run -c release tpbench all script.txt audio.wav --realtime)
+ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/upload.sh   # archive and upload to TestFlight; bump CURRENT_PROJECT_VERSION first
 ```
 
 Before calling work done: `swift test`, the app build, and the UI test all pass.
@@ -67,7 +68,10 @@ Before calling work done: `swift test`, the app build, and the UI test all pass.
 
 - `App/Sources`: the SwiftUI app. `PresenterModel` owns the core session, mic, engine and safety
   stops; `ScriptView` is a TextKit 1 `UITextView` (word rects, cheap recoloring, own scrolling).
-- `App/UITests`: the smoke test. `App/Resources`: icon, privacy manifest, bench recording.
+- `App/UITests`: the smoke test. `App/Resources`: privacy manifest, bench recording, and the app
+  icon `AppIcon.icon` (Icon Composer format: hand-written `icon.json` plus flat white SVG layers on
+  a 1024 canvas). Preview every appearance with
+  `"$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" <abs path>/AppIcon.icon --export-image --output-file out.png --platform iOS --rendition Default|Dark|TintedDark|ClearDark --width 1024 --height 1024 --scale 1`.
 - `Packages/TeleprompterKit`:
   - `TeleprompterCore`: `CoreSession` runs `Resources/teleprompter-core.js` in JavaScriptCore;
     `Cursor.swift` ports the web presenter's section helpers.
@@ -111,5 +115,8 @@ down any simulator you boot.
   `~/Library/Caches/org.swift.swiftpm/artifacts/`, named as SwiftPM's lock files show.
 - This Mac runs macOS 26, so macOS-27-only Speech APIs (such as `AnalyzerInputConverter`) break
   `swift test` and `tpbench`. Keep the package building for macOS 26.
+- Signing uses a local Apple Distribution certificate and the "Spoken App Store" profile (manual
+  export, `scripts/ExportOptions.plist`). Cloud signing needs an Admin API key, which we don't use.
+- A new third-party library may call required-reason APIs; add them to `PrivacyInfo.xcprivacy`.
 - Streaming decoders need trailing audio to finish the last word; `FluidStreamingEngine` feeds
   silence after the stream ends. Keep that if you change how audio ends.

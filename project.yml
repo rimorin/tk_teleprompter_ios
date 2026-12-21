@@ -9,7 +9,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Teleprompter:
@@ -24,11 +24,11 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Teleprompter
+        CFBundleDisplayName: Spoken
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        NSMicrophoneUsageDescription: Teleprompter listens while the mic is on so the script can follow your voice. Speech is recognized on this iPhone and audio is never stored or sent.
+        NSMicrophoneUsageDescription: Spoken listens while the mic is on so the script can follow your voice. Speech is recognized on this iPhone and audio is never stored or sent.
         NSSpeechRecognitionUsageDescription: Apple's on-device speech recognition turns your voice into words to keep your place in the script. Nothing leaves this iPhone.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
@@ -43,6 +43,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: JA345AYK29
   TeleprompterUITests:
     type: bundle.ui-testing
     platform: iOS

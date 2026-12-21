@@ -1,0 +1,129 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.54000,0.36000,1.00000,1.00000",
+      "display-p3:0.20000,0.11000,0.62000,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "name": "word",
+      "layers": [
+        {
+          "name": "word",
+          "image-name": "word.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.2
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": false,
+            "value": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "script",
+      "layers": [
+        {
+          "name": "ahead",
+          "image-name": "ahead.svg",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "value": 0.55
+            },
+            {
+              "appearance": "dark",
+              "value": 0.85
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.32
+            }
+          ],
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.62000,0.48000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "spoken",
+          "image-name": "spoken.svg",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "value": 0.28
+            },
+            {
+              "appearance": "dark",
+              "value": 0.4
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.14
+            }
+          ],
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.62000,0.48000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

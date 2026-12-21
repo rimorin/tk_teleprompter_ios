@@ -91,7 +91,7 @@ import TeleprompterCore
         defer { starting = false }
         do {
             guard await AVAudioApplication.requestRecordPermission() else {
-                error = "Microphone access is off. Turn it on in Settings › Teleprompter, or keep using the buttons."
+                error = "Microphone access is off. Turn it on in Settings › Spoken, or keep using the buttons."
                 return
             }
             let engine = currentEngine()
