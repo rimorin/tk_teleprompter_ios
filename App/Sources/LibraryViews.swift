@@ -172,6 +172,8 @@ struct AppSettingsView: View {
                         }
                         .navigationTitle("Acknowledgements")
                     }
+                    Link("Privacy policy", destination: URL(string: "https://rimorin.github.io/tk_teleprompter/privacy/")!)
+                    Link("Support", destination: URL(string: "https://rimorin.github.io/tk_teleprompter/support/")!)
                 } footer: {
                     Text("The web app's matcher, running in JavaScriptCore.")
                 }
