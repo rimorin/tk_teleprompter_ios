@@ -10,11 +10,12 @@ struct PresenterView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSettings = false
     @State private var confirmLeave = false
-    @State private var holdHint = false
+    @State private var holdHint: String?
     @State private var micHint = true
 
     private var settings: AppSettings { model.settings }
-    private var palette: Palette { settings.display.theme.presenting }
+    @Environment(\.colorScheme) private var scheme
+    private var palette: Palette { settings.display.theme.presenting(dark: scheme == .dark) }
 
     var body: some View {
         ZStack {
@@ -118,11 +119,11 @@ struct PresenterView: View {
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if holdHint {
-            Toast(text: "Hold the button to stop.", systemImage: "hand.tap") { holdHint = false }
-                .task {
+        } else if let holdHint {
+            Toast(text: holdHint, systemImage: "hand.tap") { self.holdHint = nil }
+                .task(id: holdHint) {
                     try? await Task.sleep(for: .seconds(2.5))
-                    holdHint = false
+                    self.holdHint = nil
                 }
         } else if micHint && !model.active {
             Toast(text: "Tap the mic and start speaking. The script follows your voice.", systemImage: "mic") {
@@ -135,15 +136,24 @@ struct PresenterView: View {
 
     private var dock: some View {
         HStack(spacing: 6) {
-            DockButton("Previous section", systemImage: "backward.end") { model.step(-1) }
+            let paused = model.snapshot.status == .paused
             DockButton(
-                model.snapshot.status == .paused ? "Resume following" : "Pause following",
-                systemImage: model.snapshot.status == .paused ? "play" : "pause"
+                "Previous section", "go to the previous section", systemImage: "backward.end", hold: model.active,
+                holdHint: $holdHint
+            ) { model.step(-1) }
+            DockButton(
+                paused ? "Resume following" : "Pause following", paused ? "resume following" : "pause following",
+                systemImage: paused ? "play" : "pause", hold: model.active, holdHint: $holdHint
             ) { model.togglePause() }
             .disabled(model.snapshot.status == .idle)
             MicButton(model: model, holdHint: $holdHint).padding(.horizontal, 6)
-            DockButton("Next section", systemImage: "forward.end") { model.step(1) }
-            DockButton("Settings", systemImage: "gearshape") { showSettings = true }
+            DockButton(
+                "Next section", "go to the next section", systemImage: "forward.end", hold: model.active,
+                holdHint: $holdHint
+            ) { model.step(1) }
+            DockButton("Settings", "open settings", systemImage: "gearshape", hold: model.active, holdHint: $holdHint) {
+                showSettings = true
+            }
         }
         .padding(6)
         .glassEffect(.regular, in: .capsule)
@@ -151,28 +161,42 @@ struct PresenterView: View {
     }
 }
 
+/// Acts on a tap while the presenter is idle. While it follows a voice, a stray tap only shows a hint
+/// and acting takes a 0.6 s hold, like the mic.
 private struct DockButton: View {
     let label: String
+    let verb: String
     let systemImage: String
+    let hold: Bool
+    @Binding var holdHint: String?
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
-    init(_ label: String, systemImage: String, action: @escaping () -> Void) {
-        (self.label, self.systemImage, self.action) = (label, systemImage, action)
+    init(
+        _ label: String, _ verb: String, systemImage: String, hold: Bool, holdHint: Binding<String?>,
+        action: @escaping () -> Void
+    ) {
+        (self.label, self.verb, self.systemImage, self.hold, _holdHint, self.action) =
+            (label, verb, systemImage, hold, holdHint, action)
     }
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage).font(.title3).frame(width: 48, height: 48).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        Image(systemName: systemImage).font(.title3).frame(width: 48, height: 48)
+            .opacity(isEnabled ? 1 : 0.35)
+            .contentShape(.rect)
+            .onTapGesture { if hold { holdHint = "Hold to \(verb)." } else { action() } }
+            .onLongPressGesture(minimumDuration: 0.6, perform: action)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
     }
 }
 
 /// Tap to start; once on, a stray tap only shows a hint, and stopping takes a 0.6 s hold.
 private struct MicButton: View {
     let model: PresenterModel
-    @Binding var holdHint: Bool
+    @Binding var holdHint: String?
 
     var body: some View {
         let on = model.active
@@ -194,7 +218,7 @@ private struct MicButton: View {
         .frame(width: 60, height: 60)
         .contentShape(.circle)
         .onTapGesture {
-            if on { holdHint = true } else { Task { await model.startMicrophone() } }
+            if on { holdHint = "Hold the button to stop." } else { Task { await model.startMicrophone() } }
         }
         .onLongPressGesture(minimumDuration: 0.6) {
             if on { Task { await model.stop() } }
@@ -236,7 +260,7 @@ struct StatusPill: View {
             case .none: return ("Following", .green)
             }
         case .paused: return ("Paused", .orange)
-        case .uncertain: return ("Waiting for script", .yellow)
+        case .uncertain: return ("Finding your place", .yellow)
         case .disconnected: return ("Disconnected", .red)
         }
     }

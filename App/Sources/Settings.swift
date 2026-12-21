@@ -8,14 +8,15 @@ enum Theme: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
     var label: String { rawValue == "system" ? "Match system" : rawValue.capitalized }
 
-    /// The presenter is dark unless asked otherwise: "system" presents in graphite.
-    var presenting: Palette {
+    /// "Match system" presents in Graphite when the phone is dark and Daylight when it is light.
+    func presenting(dark: Bool) -> Palette {
         switch self {
-        case .system, .graphite: Palette(bg: 0x0A0A0A, fg: 0xF5F5F5, spoken: 0x575757, tentative: 0xB0B0B0, accent: 0xEDEDED)
-        case .cosmic: Palette(bg: 0x0A0A1A, fg: 0xECEBFF, spoken: 0x55537E, tentative: 0xC4B5FD, accent: 0xA78BFA)
-        case .ember: Palette(bg: 0x0E0C0A, fg: 0xF4EDE4, spoken: 0x5F574D, tentative: 0xE3B97C, accent: 0xF5A64A)
-        case .aurora: Palette(bg: 0x061416, fg: 0xE6F4F3, spoken: 0x4A6A6B, tentative: 0x9EE6F2, accent: 0x5CCFE6)
-        case .daylight: Palette(bg: 0xF4F6F9, fg: 0x0F1218, spoken: 0xA2A8B3, tentative: 0x4F6EA8, accent: 0x2557D6)
+        case .system: (dark ? Theme.graphite : .daylight).presenting(dark: dark)
+        case .graphite: Palette(bg: 0x0A0A0A, fg: 0xF5F5F5, spoken: 0x575757, tentative: 0x7A7A7A, accent: 0xEDEDED)
+        case .cosmic: Palette(bg: 0x0A0A1A, fg: 0xECEBFF, spoken: 0x55537E, tentative: 0x7F70BD, accent: 0xA78BFA)
+        case .ember: Palette(bg: 0x0E0C0A, fg: 0xF4EDE4, spoken: 0x5F574D, tentative: 0x98754C, accent: 0xF5A64A)
+        case .aurora: Palette(bg: 0x061416, fg: 0xE6F4F3, spoken: 0x4A6A6B, tentative: 0x51939D, accent: 0x5CCFE6)
+        case .daylight: Palette(bg: 0xF4F6F9, fg: 0x0F1218, spoken: 0xA2A8B3, tentative: 0x607DC6, accent: 0x2557D6)
         }
     }
 }

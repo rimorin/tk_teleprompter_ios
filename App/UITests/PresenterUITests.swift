@@ -1,7 +1,7 @@
 import XCTest
 
 /// Drives the presenter without a microphone: open a script, practise with a simulated speaker,
-/// stop with a hold, and leave. Screenshots are kept for review in both orientations.
+/// check a stray dock tap only hints, stop with a hold, and leave. Screenshots are kept for review in both orientations.
 final class PresenterUITests: XCTestCase {
     @MainActor func testPracticeRun() throws {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
@@ -24,6 +24,8 @@ final class PresenterUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Following (simulated)"].waitForExistence(timeout: 5))
             sleep(6)
             keep("\(name) simulating")
+            app.buttons["Next section"].tap()
+            XCTAssertTrue(app.staticTexts["Hold to go to the next section."].waitForExistence(timeout: 2))
 
             app.buttons["Stop simulation"].press(forDuration: 0.8)
             XCTAssertTrue(app.staticTexts["Mic off"].waitForExistence(timeout: 5))

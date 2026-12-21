@@ -35,6 +35,7 @@ final class ScriptTextView: UITextView {
     private var palette: Palette?
     private var focusRange: NSRange?
     private var bulletFocus = false
+    private var lost = false
     private var scroller: CADisplayLink?
     private var scrollTarget: CGFloat = 0
     private var lastFrame: CFTimeInterval = 0
@@ -151,7 +152,9 @@ final class ScriptTextView: UITextView {
         let section = sections.first { focus <= $0.lastTokenId }
         let range =
             if let section, section.bullet { span(section.firstTokenId, section.lastTokenId) } else { span(focus, focus) }
-        guard range != focusRange else { return }
+        let lost = snapshot.status == .uncertain
+        guard range != focusRange || lost != self.lost else { return }
+        self.lost = lost
         bulletFocus = section?.bullet ?? false
         let previous = focusRange.map(rect)
         focusRange = range
@@ -190,8 +193,11 @@ final class ScriptTextView: UITextView {
         let change = {
             self.marker.frame = frame
             self.marker.layer.cornerRadius = (self.bulletFocus ? 0.4 : 0.28) * size
-            self.marker.backgroundColor = self.palette?.accent.withAlphaComponent(self.bulletFocus ? 0.14 : 0.26)
-            self.underline.isHidden = self.bulletFocus
+            // Lost: an empty outline where the marker was, so the speaker sees it where they look.
+            self.marker.backgroundColor = self.palette?.accent.withAlphaComponent(self.lost ? 0 : self.bulletFocus ? 0.14 : 0.26)
+            self.marker.layer.borderWidth = self.lost ? 0.05 * size : 0
+            self.marker.layer.borderColor = self.palette?.accent.withAlphaComponent(0.6).cgColor
+            self.underline.isHidden = self.bulletFocus || self.lost
             self.underline.frame = CGRect(
                 x: 0.14 * size, y: frame.height - 0.06 * size, width: frame.width - 0.28 * size, height: 0.1 * size)
             self.underline.layer.cornerRadius = 0.05 * size

@@ -109,7 +109,7 @@ final class ExternalDisplayDelegate: NSObject, UIWindowSceneDelegate {
 private struct ExternalDisplayView: View {
     var body: some View {
         if let model = Stage.shared.presenter {
-            let palette = model.settings.display.theme.presenting
+            let palette = model.settings.display.theme.presenting(dark: true)
             ScriptView(
                 script: model.script, sections: model.sections, snapshot: model.snapshot,
                 jumpRange: nil, display: model.settings.display, palette: palette, onTap: nil
