@@ -1,0 +1,98 @@
+import SpeechEngines
+import SwiftUI
+
+/// Presenter colors, the same five as the web app.
+enum Theme: String, CaseIterable, Codable, Identifiable {
+    case system, graphite, cosmic, ember, aurora, daylight
+
+    var id: String { rawValue }
+    var label: String { rawValue == "system" ? "Match system" : rawValue.capitalized }
+
+    /// The presenter is dark unless asked otherwise: "system" presents in graphite.
+    var presenting: Palette {
+        switch self {
+        case .system, .graphite: Palette(bg: 0x0A0A0A, fg: 0xF5F5F5, spoken: 0x575757, tentative: 0xB0B0B0, accent: 0xEDEDED)
+        case .cosmic: Palette(bg: 0x0A0A1A, fg: 0xECEBFF, spoken: 0x55537E, tentative: 0xC4B5FD, accent: 0xA78BFA)
+        case .ember: Palette(bg: 0x0E0C0A, fg: 0xF4EDE4, spoken: 0x5F574D, tentative: 0xE3B97C, accent: 0xF5A64A)
+        case .aurora: Palette(bg: 0x061416, fg: 0xE6F4F3, spoken: 0x4A6A6B, tentative: 0x9EE6F2, accent: 0x5CCFE6)
+        case .daylight: Palette(bg: 0xF4F6F9, fg: 0x0F1218, spoken: 0xA2A8B3, tentative: 0x4F6EA8, accent: 0x2557D6)
+        }
+    }
+}
+
+struct Palette: Equatable {
+    let bg, fg, spoken, tentative, accent: UIColor
+
+    init(bg: UInt32, fg: UInt32, spoken: UInt32, tentative: UInt32, accent: UInt32) {
+        func color(_ hex: UInt32) -> UIColor {
+            UIColor(
+                red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        (self.bg, self.fg, self.spoken, self.tentative, self.accent) =
+            (color(bg), color(fg), color(spoken), color(tentative), color(accent))
+    }
+
+    var isDark: Bool {
+        var white: CGFloat = 0
+        bg.getWhite(&white, alpha: nil)
+        return white < 0.5
+    }
+}
+
+enum Typeface: String, CaseIterable, Codable, Identifiable {
+    case sans, serif
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+}
+
+/// How the script looks while presenting. Ranges match the web app's.
+struct DisplaySettings: Codable, Equatable {
+    static let fontSizeRange = 18.0...120.0
+    static let lineHeightRange = 1.1...2.2
+    static let readingZoneRange = 0.1...0.7
+    static let columnWidthRange = 18.0...60.0
+
+    /// Sized for a phone at arm's length; tablets read larger from further away.
+    @MainActor static let defaults =
+        UIDevice.current.userInterfaceIdiom == .pad
+        ? DisplaySettings(fontSize: 44, readingZone: 0.33)
+        : DisplaySettings(fontSize: 30, readingZone: 0.25)
+
+    var fontSize: Double
+    var lineHeight = 1.5
+    /// Where the next word sits, as a share of the screen height from the top.
+    var readingZone: Double
+    /// Longest line, in ems, so wide screens don't make lines too long to read.
+    var columnWidth = 30.0
+    var typeface = Typeface.sans
+    var mirrored = false
+    var theme = Theme.system
+
+    func font(size: Double? = nil) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size ?? fontSize, weight: .medium)
+        guard typeface == .serif, let serif = base.fontDescriptor.withDesign(.serif) else { return base }
+        return UIFont(descriptor: serif, size: size ?? fontSize)
+    }
+}
+
+/// Everything the app remembers between launches, in UserDefaults.
+@MainActor @Observable final class AppSettings {
+    var display: DisplaySettings { didSet { save(display, "display") } }
+    var engine: EngineKind { didSet { save(engine, "engine") } }
+    var diagnostics: Bool { didSet { save(diagnostics, "diagnostics") } }
+
+    init() {
+        display = Self.load("display") ?? .defaults
+        engine = Self.load("engine") ?? .appleSpeech
+        diagnostics = Self.load("diagnostics") ?? false
+    }
+
+    private static func load<T: Decodable>(_ key: String) -> T? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private func save<T: Encodable>(_ value: T, _ key: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+}

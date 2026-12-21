@@ -1,0 +1,24 @@
+{
+  "originHash" : "85051c0a7228b57236d733e49bbc9699238b07cb31410ca761cd0b0b7a73f43c",
+  "pins" : [
+    {
+      "identity" : "fluidaudio",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/FluidInference/FluidAudio.git",
+      "state" : {
+        "revision" : "7e73ea3099706a21cf06e478c4440d1e9cdd0830",
+        "version" : "0.18.8"
+      }
+    },
+    {
+      "identity" : "moonshine-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/moonshine-ai/moonshine-swift.git",
+      "state" : {
+        "revision" : "ab8e127e9e5089c2d6cacf45bf4bc9f121a597f0",
+        "version" : "0.1.6"
+      }
+    }
+  ],
+  "version" : 3
+}

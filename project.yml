@@ -1,0 +1,62 @@
+name: Teleprompter
+options:
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+packages:
+  TeleprompterKit:
+    path: Packages/TeleprompterKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Teleprompter:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: TeleprompterKit
+        products: [TeleprompterCore, SpeechEngines, TeleprompterBench]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Teleprompter
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: Teleprompter listens while the mic is on so the script can follow your voice. Speech is recognized on this iPhone and audio is never stored or sent.
+        NSSpeechRecognitionUsageDescription: Apple's on-device speech recognition turns your voice into words to keep your place in the script. Nothing leaves this iPhone.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.rimorin.teleprompter
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+  TeleprompterUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: Teleprompter
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.rimorin.teleprompter.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Teleprompter:
+    build:
+      targets:
+        Teleprompter: all
+    test:
+      targets: [TeleprompterUITests]
