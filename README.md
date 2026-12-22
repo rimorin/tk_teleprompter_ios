@@ -75,12 +75,10 @@ needed; the others download once inside the app after a tap on **Get**.
 | Nemotron        | NVIDIA Nemotron Streaming 0.6B | Neural Engine | 700 MB   |     2.7% |     0.58 s |
 | Apple Speech    | `SpeechTranscriber`            | iOS           | by iOS   |     6.6% |     1.04 s |
 | Apple Dictation | `DictationTranscriber`         | iOS           | by iOS   |     9.7% |     0.53 s |
-| Moonshine       | Moonshine v2 Small Streaming   | CPU           | 250 MB   |    10.5% |     0.58 s |
 
 Apple Dictation is biased toward the script's rare words. The NVIDIA models run through FluidAudio
-(Core ML) and Moonshine through ONNX Runtime. Accuracy and speed come from `tpbench` on a Mac,
-playing the app's 84 s sample talk (a synthetic `say` voice) in real time; all five reach the end
-of the script. A person in a room is harder, so the phone has the final word.
+(Core ML). Accuracy and speed come from `tpbench` on a Mac, playing the app's 84 s sample talk (a
+synthetic `say` voice) in real time; all four reach the end of the script. A person in a room is harder, so the phone has the final word.
 
 ```sh
 cd Packages/TeleprompterKit
@@ -125,7 +123,7 @@ tinted appearances. Store decisions and their sources are in
 | --------------------------------------------- | --------------------------------------------------------------------------- |
 | `App/`                                        | The SwiftUI app: library, editor, presenter, settings and external display. |
 | `Packages/TeleprompterKit/…/TeleprompterCore` | `CoreSession` runs the bundled matcher in JavaScriptCore.                   |
-| `Packages/TeleprompterKit/…/SpeechEngines`    | Microphone capture and the five engines behind one protocol.                |
+| `Packages/TeleprompterKit/…/SpeechEngines`    | Microphone capture and the four engines behind one protocol.                |
 | `Packages/TeleprompterKit/…/tpbench`          | Scores engines on a recording.                                              |
 | `scripts/`                                    | `sync-core.sh` and `upload.sh`.                                             |
 | `docs/research/`                              | The plan, the engine shortlist and the store research.                      |

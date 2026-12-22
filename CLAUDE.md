@@ -104,7 +104,7 @@ framed with captions. Support is GitHub Issues; no personal email anywhere.
 - `Packages/TeleprompterKit`:
   - `TeleprompterCore`: `CoreSession` runs `Resources/teleprompter-core.js` in JavaScriptCore;
     `Cursor.swift` ports the web presenter's section helpers.
-  - `SpeechEngines`: `AudioCapture`, the `SpeechEngine` protocol and its five engines.
+  - `SpeechEngines`: `AudioCapture`, the `SpeechEngine` protocol and its four engines.
   - `TeleprompterBench` and `tpbench`: score engines on a recording.
 - `project.yml` is the source of truth. `Teleprompter.xcodeproj` and `App/Info.plist` are
   generated and git-ignored: change `project.yml`, never the project in Xcode.
@@ -149,7 +149,7 @@ custom chrome, and keep copy short and plain.
 ### Gotchas
 
 - Behind the corporate TLS-inspecting proxy, SwiftPM hangs on "Downloading binary artifact"
-  (Moonshine, FluidAudio's text processing). Fetch the zips with curl into
+  (FluidAudio's text processing). Fetch the zips with curl into
   `~/Library/Caches/org.swift.swiftpm/artifacts/`, named as SwiftPM's lock files show.
 - This Mac runs macOS 26, so macOS-27-only Speech APIs (such as `AnalyzerInputConverter`) break
   `swift test` and `tpbench`. Keep the package building for macOS 26.

@@ -3,7 +3,7 @@ import TeleprompterCore
 
 /// The on-device speech engines the app can follow a speaker with.
 public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
-    case appleSpeech, parakeet, moonshine, nemotron, appleDictation
+    case appleSpeech, parakeet, nemotron, appleDictation
 
     public var id: String { rawValue }
 
@@ -11,7 +11,6 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .appleSpeech: "Apple Speech"
         case .parakeet: "Parakeet"
-        case .moonshine: "Moonshine"
         case .nemotron: "Nemotron"
         case .appleDictation: "Apple Dictation"
         }
@@ -21,7 +20,6 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .appleSpeech: "Built into iOS"
         case .parakeet: "Fast and accurate"
-        case .moonshine: "Small open-source model"
         case .nemotron: "Largest model"
         case .appleDictation: "Listens for your script's rare words"
         }
@@ -32,7 +30,6 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .appleSpeech, .appleDictation: nil
         case .parakeet: "250 MB"
-        case .moonshine: "250 MB"
         case .nemotron: "700 MB"
         }
     }
@@ -42,7 +39,7 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable, Identifiable {
     public var stableAfterWords: Int {
         switch self {
         case .parakeet, .nemotron: 1
-        case .appleSpeech, .appleDictation, .moonshine: 2
+        case .appleSpeech, .appleDictation: 2
         }
     }
 }
@@ -89,6 +86,5 @@ public func makeEngine(_ kind: EngineKind, scriptTerms: [String] = []) -> any Sp
     case .appleDictation: AppleSpeechEngine(dictation: true, contextualStrings: scriptTerms)
     case .parakeet: FluidStreamingEngine(model: .parakeet)
     case .nemotron: FluidStreamingEngine(model: .nemotron)
-    case .moonshine: MoonshineEngine(keyterms: scriptTerms)
     }
 }

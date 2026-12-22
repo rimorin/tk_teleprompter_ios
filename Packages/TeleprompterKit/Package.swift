@@ -13,7 +13,6 @@ let package = Package(
     dependencies: [
         // ASR only: no TTS, diarization or text-normalization engine.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.8", traits: []),
-        .package(url: "https://github.com/moonshine-ai/moonshine-swift.git", from: "0.1.6"),
     ],
     targets: [
         .target(
@@ -22,11 +21,7 @@ let package = Package(
         ),
         .target(
             name: "SpeechEngines",
-            dependencies: [
-                "TeleprompterCore",
-                "FluidAudio",
-                .product(name: "MoonshineVoice", package: "moonshine-swift"),
-            ]
+            dependencies: ["TeleprompterCore", "FluidAudio"]
         ),
         .target(name: "TeleprompterBench", dependencies: ["TeleprompterCore", "SpeechEngines"]),
         .executableTarget(name: "tpbench", dependencies: ["TeleprompterBench"]),
