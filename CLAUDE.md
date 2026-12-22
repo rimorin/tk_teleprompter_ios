@@ -43,8 +43,6 @@ Define what success looks like, then iterate until it's checked.
 
 ## This project
 
-## This project
-
 A native SwiftUI teleprompter for iPhone that follows the speaker's voice with on-device speech
 recognition. It is the iOS sibling of the web app in `../talk_teleprompter`, whose TypeScript
 matcher it runs unchanged in JavaScriptCore. User-facing docs: [README.md](README.md). Plan and
@@ -63,6 +61,36 @@ ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/upload.sh   # archive and upload to Tes
 ```
 
 Before calling work done: `swift test`, the app build, and the UI test all pass.
+
+### Shipping a build
+
+Build, commit, push and upload only when the user asks: "don't build first" means change and
+check the code, then stop. When they say ship:
+
+1. Matcher changes first: commit them in `../talk_teleprompter`, then `scripts/sync-core.sh`.
+   `SOURCE` must name that commit, never one ending in `-dirty`. Then `swift test`.
+2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` by one.
+3. Commit as `Build 1.0 (N): <what a tester will notice>`, with a few lines of detail.
+4. Before every push run
+   `! git diff --cached | grep -E "BEGIN PRIVATE|$ASC_KEY_ID|$ASC_ISSUER_ID|<user's work email domain>"`.
+5. `scripts/upload.sh` with the key and issuer IDs as environment variables only. Never write
+   them, the `.p8` key or the user's email into a repo file, a commit or a log.
+6. Wait until the build's `processingState` is `VALID`, then attach it to the version being
+   prepared (PATCH the `appStoreVersions` build relationship), replacing the old one.
+
+Submitting for review, releasing, and the release type are the user's calls: confirm each one.
+Fields that are personal or legal (reviewer contact, App Privacy answers, EU trader status) are
+filled in by the user; report only whether they are set, never their values. App Store Connect
+is driven through its API with a JWT from the same key.
+
+### Store listing and website
+
+The listing, screenshots and review notes live in App Store Connect; the privacy and support
+pages are the `gh-pages` branch of `rimorin/tk_teleprompter`. They quote the app, so when a
+visible label or behavior changes (a button renamed, a new download), check and update the
+description, review notes, the pages and any screenshot that shows it. Screenshots are
+1320×2868 (`APP_IPHONE_67`), taken from a Release simulator build so no debug UI shows, and
+framed with captions. Support is GitHub Issues; no personal email anywhere.
 
 ### Layout
 
@@ -106,7 +134,16 @@ Before calling work done: `swift test`, the app build, and the UI test all pass.
 Run the app in the iPhone 18 Pro Max simulator and read screenshots in portrait and landscape.
 `axe` (Homebrew) taps by accessibility label and takes screenshots; it can't rotate a simulator,
 so use the UI test for landscape. There is no Simulator.app here: simulators run headless. Shut
-down any simulator you boot.
+down any simulator you boot. Diagnostics UI is `#if DEBUG`; for store screenshots build Release
+with `CODE_SIGNING_ALLOWED=NO`.
+
+The simulator can't check everything: Apple Speech and Dictation are unavailable there, and model
+downloads, speed, heat and battery differ on the phone. When a change depends on these, say what
+is untested and give the user a short TestFlight check to run on their iPhone 18 Pro Max.
+
+Review UI from the speaker's seat mid-talk: what they see, what breaks their flow, what a stray
+tap does. Prefer system components (Liquid Glass bars, `.glassProminent`, system lists) over
+custom chrome, and keep copy short and plain.
 
 ### Gotchas
 
@@ -118,5 +155,8 @@ down any simulator you boot.
 - Signing uses a local Apple Distribution certificate and the "Spoken App Store" profile (manual
   export, `scripts/ExportOptions.plist`). Cloud signing needs an Admin API key, which we don't use.
 - A new third-party library may call required-reason APIs; add them to `PrivacyInfo.xcprivacy`.
+- iOS gives an in-app JSContext no JIT, so the matcher runs interpreted. Measure matcher cost
+  with `/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc --useJIT=false`
+  on the bundled core, not with Node.
 - Streaming decoders need trailing audio to finish the last word; `FluidStreamingEngine` feeds
   silence after the stream ends. Keep that if you change how audio ends.
