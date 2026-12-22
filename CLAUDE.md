@@ -73,7 +73,7 @@ check the code, then stop. When they say ship:
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` by one.
 3. Commit as `Build 1.0 (N): <what a tester will notice>`, with a few lines of detail.
 4. Before every push run
-   `! git diff --cached | grep -E -- "-----BEGIN PRIVATE|$ASC_KEY_ID|$ASC_ISSUER_ID|<user's work email domain>"`.
+   `! git diff --cached | grep -E "BEGIN [A-Z ]*PRIVATE KEY|$ASC_KEY_ID|$ASC_ISSUER_ID|<user's work email domain>"`.
 5. `scripts/upload.sh` with the key and issuer IDs as environment variables only. Never write
    them, the `.p8` key or the user's email into a repo file, a commit or a log.
 6. Wait until the build's `processingState` is `VALID`, then attach it to the version being
