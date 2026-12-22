@@ -1,97 +1,133 @@
-# Spoken: Voice Teleprompter (iOS)
+<p align="center">
+  <img src="docs/images/icon.png" width="112" alt="Spoken app icon">
+</p>
 
-A native SwiftUI iPhone app that follows the speaker's voice with on-device speech recognition. It
-is the iOS version of [talk_teleprompter](https://github.com/rimorin/tk_teleprompter), which uses a
-cloud provider. Audio, transcripts and scripts never leave the phone. Android may come later.
+<h1 align="center">Spoken</h1>
 
-- **Store pages:** [home](https://rimorin.github.io/tk_teleprompter/),
-  [privacy policy](https://rimorin.github.io/tk_teleprompter/privacy/) and
-  [support](https://rimorin.github.io/tk_teleprompter/support/), served by GitHub Pages from the
-  `gh-pages` branch of the web repo.
-- **Status:** in TestFlight; App Store listing filled in, not yet submitted for review.
+<p align="center">
+  <b>A voice teleprompter for iPhone.</b><br>
+  Speak and the script scrolls. Pause and it waits. Nothing leaves the phone.
+</p>
 
-## What the speaker sees
+<p align="center">
+  <a href="https://rimorin.github.io/tk_teleprompter/">Website</a> ·
+  <a href="https://rimorin.github.io/tk_teleprompter/privacy/">Privacy</a> ·
+  <a href="https://rimorin.github.io/tk_teleprompter/support/">Support</a>
+</p>
 
-- The next word to say is marked on a fixed reading line. Confirmed words fade to the theme's
-  "said" colour; words heard but not yet final take a slightly brighter tone.
-- When the matcher is unsure, the marker becomes an empty outline and the status pill reads
-  "Finding your place". A tap on a word moves the place there.
-- While the mic is on, every dock button acts on a 0.6 s hold. A stray tap only shows a hint.
-- Themes: Graphite, Cosmic, Ember, Aurora and Daylight. "Match system" uses Graphite when the
-  phone is dark and Daylight when it is light; an external display always stays dark.
-- Scripts can be pasted or imported as plain text, Markdown or RTF. Bullet outlines are followed
-  point by point. Mirror text suits beam-splitter glass.
-- Practice runs (Settings in the presenter) play a simulated speaker, so the app can be tried
-  without a microphone.
+<p align="center">
+  <img src="docs/images/screen-1.jpg" width="19%" alt="The script following the speaker">
+  <img src="docs/images/screen-2.jpg" width="19%" alt="The Daylight theme">
+  <img src="docs/images/screen-3.jpg" width="19%" alt="Finding your place after an ad-lib">
+  <img src="docs/images/screen-4.jpg" width="19%" alt="A stray tap shows a hint instead of acting">
+  <img src="docs/images/screen-5.jpg" width="19%" alt="Display settings">
+</p>
 
-## Build
+> [!NOTE]
+> Version 1.0 is in App Review (submitted 22 December 2026) and goes live as soon as Apple
+> approves it.
 
-Needs Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Spoken is the iPhone version of [talk_teleprompter](https://github.com/rimorin/tk_teleprompter).
+The web app streams audio to a cloud speech service. Spoken recognizes speech on the phone instead,
+and runs the web app's matcher unchanged, so both follow a speaker the same way.
 
-```sh
-xcodegen generate          # writes Teleprompter.xcodeproj from project.yml
-open Teleprompter.xcodeproj
+## What the speaker gets
+
+- **It follows the voice.** The next word sits on a fixed reading line. Words fade as they're
+  confirmed, and the script moves only when the speaker does.
+- **It copes with real speech.** Ad-libs, stumbles, fillers, numbers said out loud ("$3.5 million"
+  as "three and a half million") and unspoken stage directions don't lose the place.
+- **It finds them again.** Skip ahead and it follows after about ten words. Go back to re-read and
+  a **Jump to** button offers the spot. It never runs ahead, and it never moves back unless the
+  speaker taps.
+- **Stray taps do nothing.** While the mic is on, the dock's buttons act only on a 0.6 s hold.
+- **Scripts or outlines.** Paste or import plain text, Markdown or RTF. Bullet outlines are followed
+  point by point.
+- **Made for the stage.** Five themes (Graphite, Cosmic, Ember, Aurora, Daylight) or match the
+  system, mirrored text for beam-splitter glass, and the script on an external display.
+- **Try it without a mic.** A practice run plays a simulated speaker through the script.
+
+## How it works
+
+```mermaid
+flowchart LR
+  mic[Microphone] --> engine["Speech engine<br/>on the phone"]
+  engine -- "whole guess for<br/>the current utterance" --> rule[Stable-words rule]
+  rule -- "confirmed and<br/>tentative words" --> matcher["Matcher<br/>TypeScript in JavaScriptCore"]
+  matcher --> view[Script view]
 ```
 
-The team (`JA345AYK29`) is set in `project.yml`; pick your own to run on a phone. Package tests run on the Mac:
-`cd Packages/TeleprompterKit && swift test`. The UI smoke test (`TeleprompterUITests`) presents the
-sample script, practises with a simulated speaker in portrait and landscape, and keeps screenshots.
+An engine reports its whole guess for what the speaker is saying and revises it as audio arrives.
+A word counts as heard once enough newer words follow it: one for Parakeet and Nemotron, whose
+decoders never revise earlier words, and two for the others. Until then it only moves a tentative
+highlight. The matcher aligns the confirmed words with the script. It is the web app's pure
+function, bundled from `../talk_teleprompter` with golden fixtures that prove it behaves the same
+in JavaScriptCore as under Node.
 
-If SwiftPM hangs on "Downloading binary artifact" behind a TLS-inspecting proxy, fetch the two
-zips with curl into `~/Library/Caches/org.swift.swiftpm/artifacts/` under the names SwiftPM's lock
-files show; it checks their checksums.
+## Speech engines
 
-## Release
+The speaker picks one in Settings › Voice. iOS fetches Apple's models the first time they're
+needed; the others download once inside the app after a tap on **Get**.
 
-`ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/upload.sh` archives, signs and uploads a build to App Store
-Connect. It needs an App Store Connect API key at
-`~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`, an Apple Distribution certificate in the
-login keychain, and the "Spoken App Store" provisioning profile; export uses manual signing
-(`scripts/ExportOptions.plist`). Bump `CURRENT_PROJECT_VERSION` in `project.yml` for every upload.
+| Engine          | Model                          | Runs on       | Download | Misheard | First word |
+| --------------- | ------------------------------ | ------------- | -------- | -------: | ---------: |
+| Parakeet        | NVIDIA Parakeet EOU 120M       | Neural Engine | 250 MB   |     2.3% |     0.84 s |
+| Nemotron        | NVIDIA Nemotron Streaming 0.6B | Neural Engine | 700 MB   |     2.7% |     0.58 s |
+| Apple Speech    | `SpeechTranscriber`            | iOS           | by iOS   |     6.6% |     1.04 s |
+| Apple Dictation | `DictationTranscriber`         | iOS           | by iOS   |     9.7% |     0.53 s |
+| Moonshine       | Moonshine v2 Small Streaming   | CPU           | 250 MB   |    10.5% |     0.58 s |
 
-The app icon is `App/Resources/AppIcon.icon`, an Icon Composer file of SVG layers with light,
-dark and tinted variants. Store decisions (category, keywords, privacy answers) and their sources
-are in `docs/research/reports/App Store launch and icon design.md`.
-
-## Layout
-
-- `App/`: the SwiftUI app. Script library and editor, the presenter (`ScriptView` is a TextKit 1
-  text view for word positions, cheap recoloring and its own scrolling), settings, the engine bench,
-  heat and battery logs, and an external-display scene that mirrors the script.
-- `Packages/TeleprompterKit/`:
-  - `TeleprompterCore`: the web repo's TypeScript core run in JavaScriptCore (`CoreSession`), so
-    both apps share one matcher. Golden fixtures prove it behaves as under Node.
-  - `SpeechEngines`: microphone capture and five engines behind one protocol. Apple Speech
-    (`SpeechTranscriber`), Apple Dictation (`DictationTranscriber`, biased to the script's rare
-    words), Parakeet EOU 120M and Nemotron 0.6B (FluidAudio, Core ML), and Moonshine v2 Small.
-  - `TeleprompterBench` and the `tpbench` CLI: run engines over a recording and score them.
-- `scripts/sync-core.sh`: rebuilds the core in `../talk_teleprompter` and copies the bundle and
-  fixtures into the package.
-
-## How words reach the matcher
-
-Each engine reports its whole guess for the current utterance. The core's stable-words rule (shared
-with the web app's Flux adapter) confirms a word once enough newer words follow it: one for Parakeet
-and Nemotron, whose greedy decoders never revise earlier words, and two for the others. Until then
-a word only moves the tentative cursor.
-
-## Engines on the Mac (84 s synthetic talk, `say` voice, speaking speed)
-
-| Engine          | WER   | Script followed | First word |
-| --------------- | ----- | --------------- | ---------- |
-| Parakeet        | 1.9%  | 100%            | 0.90 s     |
-| Nemotron        | 2.3%  | 100%            | 0.56 s     |
-| Apple Speech    | 6.6%  | 100%            | 1.05 s     |
-| Apple Dictation | 9.3%  | 100%            | 0.53 s     |
-| Moonshine       | 10.1% | 100%            | 0.56 s     |
+Apple Dictation is biased toward the script's rare words. The NVIDIA models run through FluidAudio
+(Core ML) and Moonshine through ONNX Runtime. Accuracy and speed come from `tpbench` on a Mac,
+playing the app's 84 s sample talk (a synthetic `say` voice) in real time; all five reach the end
+of the script. A person in a room is harder, so the phone has the final word.
 
 ```sh
 cd Packages/TeleprompterKit
-swift run -c release tpbench all talk.txt talk.wav --realtime
+swift run -c release tpbench all ../../App/Resources/bench.txt ../../App/Resources/bench.m4a --realtime
 ```
 
-A synthetic voice is far easier than a person in a room; run Settings › Engine bench on the phone,
-then a real talk, before picking a default.
+## Build and test
 
-The plan, the engine shortlist and the benchmark design are in
-`docs/research/reports/Native iOS teleprompter speech app.md`.
+Needs Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The speech engines need an
+iPhone on iOS 27; Apple's aren't available in the simulator.
+
+```sh
+xcodegen generate                                # Teleprompter.xcodeproj from project.yml
+(cd Packages/TeleprompterKit && swift test)      # core, golden fixtures and engine helpers, on the Mac
+xcodebuild -project Teleprompter.xcodeproj -scheme Teleprompter \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' test   # UI smoke test
+scripts/sync-core.sh                             # rebuild the matcher in ../talk_teleprompter and vendor it
+```
+
+`project.yml` is the source of truth: the Xcode project and `Info.plist` are generated. To run on
+your own phone, set your team there. The UI smoke test practises with a simulated speaker in
+portrait and landscape and keeps its screenshots. Debug builds add a diagnostics overlay, an engine
+bench and per-session heat and battery logs under Settings.
+
+## Release
+
+```sh
+ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/upload.sh   # archive, sign and upload to App Store Connect
+```
+
+Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload. Signing is manual: an Apple
+Distribution certificate in the login keychain, the "Spoken App Store" profile, and an App Store
+Connect API key at `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`.
+
+The icon is `App/Resources/AppIcon.icon`, an Icon Composer file of SVG layers with light, dark and
+tinted appearances. Store decisions and their sources are in
+`docs/research/reports/App Store launch and icon design.md`.
+
+## Layout
+
+| Path                                          | What's there                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `App/`                                        | The SwiftUI app: library, editor, presenter, settings and external display. |
+| `Packages/TeleprompterKit/…/TeleprompterCore` | `CoreSession` runs the bundled matcher in JavaScriptCore.                   |
+| `Packages/TeleprompterKit/…/SpeechEngines`    | Microphone capture and the five engines behind one protocol.                |
+| `Packages/TeleprompterKit/…/tpbench`          | Scores engines on a recording.                                              |
+| `scripts/`                                    | `sync-core.sh` and `upload.sh`.                                             |
+| `docs/research/`                              | The plan, the engine shortlist and the store research.                      |
+
+Rules for changing the code, for people and coding agents alike, are in [CLAUDE.md](CLAUDE.md).
