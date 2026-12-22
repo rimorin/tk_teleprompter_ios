@@ -86,6 +86,10 @@ is driven through its API with a JWT from the same key.
 
 ### Store listing and website
 
+The app is parked: 1.0 was withdrawn from App Review on 22 December 2026 and the website now
+covers the web app. Before resubmitting, restore the iPhone privacy and support pages (gh-pages
+74b0d96 has them) and drop Moonshine from the store description and review notes.
+
 The listing, screenshots and review notes live in App Store Connect; the privacy and support
 pages are the `gh-pages` branch of `rimorin/tk_teleprompter`. They quote the app, so when a
 visible label or behavior changes (a button renamed, a new download), check and update the

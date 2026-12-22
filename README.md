@@ -24,8 +24,8 @@
 </p>
 
 > [!NOTE]
-> Version 1.0 is in App Review (submitted 22 December 2026) and goes live as soon as Apple
-> approves it.
+> Parked. Version 1.0 was withdrawn from App Review on 22 December 2026, and the project's focus
+> is back on the web app. Builds up to 8 stay on TestFlight for internal testing.
 
 Spoken is the iPhone version of [talk_teleprompter](https://github.com/rimorin/tk_teleprompter).
 The web app streams audio to a cloud speech service. Spoken recognizes speech on the phone instead,
