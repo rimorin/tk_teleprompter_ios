@@ -25,7 +25,6 @@ struct PresenterView: View {
                 jumpRange: model.jumpSnippet?.range, display: settings.display, palette: palette,
                 onTap: model.tapMovesCursor ? { model.goTo($0) } : nil
             )
-            .ignoresSafeArea(edges: .horizontal)
             .mask {
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 40)
@@ -211,6 +210,7 @@ private struct DockButton: View {
 private struct MicButton: View {
     let model: PresenterModel
     @Binding var holdHint: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let on = model.active
@@ -218,7 +218,7 @@ private struct MicButton: View {
             Circle().fill(on ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.12)))
             Circle()
                 .stroke(.tint.opacity(0.5), lineWidth: 3)
-                .scaleEffect(1 + 0.35 * model.level)
+                .scaleEffect(reduceMotion ? 1 : 1 + 0.35 * model.level)
                 .opacity(model.source == .microphone ? 0.3 + 0.7 * model.level : 0)
                 .animation(.easeOut(duration: 0.12), value: model.level)
             if model.starting {

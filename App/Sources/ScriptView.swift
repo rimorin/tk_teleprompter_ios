@@ -203,8 +203,10 @@ final class ScriptTextView: UITextView {
                 x: 0.14 * size, y: frame.height - 0.06 * size, width: frame.width - 0.28 * size, height: 0.1 * size)
             self.underline.layer.cornerRadius = 0.05 * size
         }
-        if animated {
-            UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState, .curveEaseOut], animations: change)
+        // A spring keeps its speed when the next word arrives mid-move, so fast speech glides.
+        // With Reduce Motion the marker steps from word to word.
+        if animated && !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(.spring(duration: 0.2, bounce: 0), changes: change)
         } else {
             change()
         }
@@ -213,7 +215,8 @@ final class ScriptTextView: UITextView {
     // MARK: Scrolling
 
     /// Keeps the focus in the reading zone with a smooth exponential ease (time constant 160 ms),
-    /// ignoring moves under 0.6 of a line so the text doesn't twitch on every word.
+    /// ignoring moves under 0.6 of a line so the text doesn't twitch on every word. A move of most
+    /// of a screen or more cross-fades instead, so the speaker never watches pages race past.
     private func follow(animated: Bool) {
         guard let focusRange, bounds.height > 0, !isDragging, !isDecelerating else { return }
         let lineHeight = textFont.lineHeight * (display?.lineHeight ?? 1.5)
@@ -222,14 +225,19 @@ final class ScriptTextView: UITextView {
         let clamped = min(max(target, -contentInset.top), maxOffset)
         guard abs(clamped - contentOffset.y) > 0.6 * lineHeight || !animated else { return }
         scrollTarget = clamped
-        guard animated else {
+        let far = abs(clamped - contentOffset.y) > 0.8 * bounds.height
+        guard animated, !far else {
             scroller?.invalidate()
             scroller = nil
-            return contentOffset.y = clamped
+            guard animated else { return contentOffset.y = clamped }
+            return UIView.transition(with: self, duration: 0.25, options: .transitionCrossDissolve) {
+                self.contentOffset.y = clamped
+            }
         }
         if scroller == nil {
             lastFrame = CACurrentMediaTime()
             scroller = CADisplayLink(target: self, selector: #selector(stepScroll))
+            scroller?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
             scroller?.add(to: .main, forMode: .common)
         }
     }

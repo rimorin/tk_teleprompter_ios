@@ -12,11 +12,11 @@ enum Theme: String, CaseIterable, Codable, Identifiable {
     func presenting(dark: Bool) -> Palette {
         switch self {
         case .system: (dark ? Theme.graphite : .daylight).presenting(dark: dark)
-        case .graphite: Palette(bg: 0x0A0A0A, fg: 0xF5F5F5, spoken: 0x575757, tentative: 0x7A7A7A, accent: 0xEDEDED)
-        case .cosmic: Palette(bg: 0x0A0A1A, fg: 0xECEBFF, spoken: 0x55537E, tentative: 0x7F70BD, accent: 0xA78BFA)
-        case .ember: Palette(bg: 0x0E0C0A, fg: 0xF4EDE4, spoken: 0x5F574D, tentative: 0x98754C, accent: 0xF5A64A)
-        case .aurora: Palette(bg: 0x061416, fg: 0xE6F4F3, spoken: 0x4A6A6B, tentative: 0x51939D, accent: 0x5CCFE6)
-        case .daylight: Palette(bg: 0xF4F6F9, fg: 0x0F1218, spoken: 0xA2A8B3, tentative: 0x607DC6, accent: 0x2557D6)
+        case .graphite: Palette(bg: 0x000000, fg: 0xDCDCDC, spoken: 0x5E5E5E, tentative: 0x7A7A7A, accent: 0xEDEDED)
+        case .cosmic: Palette(bg: 0x0A0A1A, fg: 0xE3E2F6, spoken: 0x605E88, tentative: 0x7F70BD, accent: 0xA78BFA)
+        case .ember: Palette(bg: 0x0E0C0A, fg: 0xEBE4DB, spoken: 0x696157, tentative: 0x98754C, accent: 0xF5A64A)
+        case .aurora: Palette(bg: 0x061416, fg: 0xDDEBEA, spoken: 0x4B6B6C, tentative: 0x51939D, accent: 0x5CCFE6)
+        case .daylight: Palette(bg: 0xF4F6F9, fg: 0x0F1218, spoken: 0x858A94, tentative: 0x536CAA, accent: 0x2557D6)
         }
     }
 }

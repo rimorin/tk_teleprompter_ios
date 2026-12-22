@@ -28,6 +28,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
         NSMicrophoneUsageDescription: Spoken listens while the mic is on so the script can follow your voice. Speech is recognized on this iPhone and audio is never stored or sent.
         NSSpeechRecognitionUsageDescription: Apple's on-device speech recognition turns your voice into words to keep your place in the script. Nothing leaves this iPhone.
         UIApplicationSceneManifest:
