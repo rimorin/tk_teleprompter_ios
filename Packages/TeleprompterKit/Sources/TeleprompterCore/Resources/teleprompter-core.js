@@ -515,6 +515,12 @@ var TeleprompterCore = (() => {
     if (lo < 10) return `${below100(hi)} oh ${ONES[lo]}`;
     return `${below100(hi)} ${below100(lo)}`;
   }
+  function withAnd(words) {
+    const parts = words.split(" ");
+    const last = parts.findLastIndex((w) => w === "hundred" || SCALES.some(([, name]) => name === w));
+    if (last < 0 || last === parts.length - 1) return words;
+    return [...parts.slice(0, last + 1), "and", ...parts.slice(last + 1)].join(" ");
+  }
   function toOrdinalWords(words) {
     const parts = words.split(" ");
     const last = parts.pop();
@@ -546,10 +552,11 @@ var TeleprompterCore = (() => {
       const plural = last.endsWith("y") ? `${last.slice(0, -1)}ies` : `${last}s`;
       return [[...words, plural].join(" ")];
     }
-    let spoken = base;
-    if (decimals) spoken += ` point ${[...decimals].map((d) => ONES[Number(d)]).join(" ")}`;
+    const point = decimals ? ` point ${[...decimals].map((d) => ONES[Number(d)]).join(" ")}` : "";
     if (year) forms.push(year);
-    forms.push(spoken);
+    forms.push(base + point);
+    const british = withAnd(base);
+    if (british !== base) forms.push(british + point);
     if (suffix === "%") return forms.map((f) => `${f} percent`);
     if (dollar) return forms.map((f) => `${f} ${n === 1 && !decimals ? "dollar" : "dollars"}`);
     return forms;
@@ -1377,21 +1384,58 @@ var TeleprompterCore = (() => {
   var WORDS_PER_UTTERANCE = 1e6;
   function createStableWordsNormalizer(stableAfterWords = STABLE_AFTER_WORDS) {
     let utterance = -1;
-    let sent = 0;
+    let sentKeys = [];
+    let emitted = 0;
     return ({ utterance: u, words, ended }) => {
       if (u !== utterance) {
         utterance = u;
-        sent = 0;
+        sentKeys = [];
+        emitted = 0;
       }
+      const keys = words.map((w) => contentKey(w.text));
+      const sent = sentEnd(sentKeys, keys);
       const finalCount = ended ? words.length : Math.max(sent, words.length - stableAfterWords);
       const out = [];
       if (finalCount > sent) {
-        out.push(segment("final", u, sent, words.slice(sent, finalCount)));
-        sent = finalCount;
+        out.push(segment("final", u, emitted, words.slice(sent, finalCount)));
+        emitted += finalCount - sent;
       }
-      out.push(segment("interim", u, sent, words.slice(sent)));
+      const done = Math.max(sent, finalCount);
+      sentKeys = keys.slice(0, done);
+      out.push(segment("interim", u, emitted, words.slice(done)));
       return out;
     };
+  }
+  var contentKey = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  function sentEnd(sent, words) {
+    let same = 0;
+    while (same < sent.length && same < words.length && sent[same] === words[same]) same++;
+    if (same === sent.length) return same;
+    const a = sent.slice(same);
+    const b = words.slice(same);
+    const cost = Array.from(
+      { length: a.length + 1 },
+      () => new Array(b.length + 1).fill(Infinity)
+    );
+    for (let i = 0; i <= a.length; i++) {
+      for (let j = 0; j <= b.length; j++) {
+        if (!i && !j) {
+          cost[0][0] = 0;
+          continue;
+        }
+        let c = Infinity;
+        if (i) c = Math.min(c, cost[i - 1][j] + 1);
+        if (j) c = Math.min(c, cost[i][j - 1] + 1);
+        if (i && j) c = Math.min(c, cost[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j && a[i - 2] + a[i - 1] === b[j - 1]) c = Math.min(c, cost[i - 2][j - 1]);
+        if (i && j > 1 && a[i - 1] === b[j - 2] + b[j - 1]) c = Math.min(c, cost[i - 1][j - 2]);
+        cost[i][j] = c;
+      }
+    }
+    const last = cost[a.length];
+    let best = 0;
+    for (let j = 1; j <= b.length; j++) if (last[j] <= last[best]) best = j;
+    return same + best;
   }
   function segment(kind, utterance, from, words) {
     return {

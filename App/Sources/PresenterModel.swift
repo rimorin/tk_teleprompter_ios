@@ -12,7 +12,12 @@ import TeleprompterCore
     let script: ParsedScript
     let sections: [ScriptSection]
     let settings: AppSettings
-    private(set) var snapshot = TrackingSnapshot.initial
+    private(set) var snapshot = TrackingSnapshot.initial {
+        didSet { if snapshot.status != oldValue.status { noticeLostPlace() } }
+    }
+    /// The place has been lost for a moment. A misheard rare word often loses it for under a
+    /// second, and saying so each time would only distract the speaker.
+    private(set) var lost = false
     private(set) var source = Source.none
     /// The microphone or the model is starting up.
     private(set) var starting = false
@@ -28,6 +33,7 @@ import TeleprompterCore
     private var engine: (any SpeechEngine)?
     private var capture: AudioCapture?
     private var run: Task<Void, Never>?
+    private var lostLater: Task<Void, Never>?
     private var meter = VoiceLevel()
     private var observers: [NSObjectProtocol] = []
     let log = SessionLog()
@@ -57,8 +63,24 @@ import TeleprompterCore
         return (start...jump, script.text(from: start, through: jump))
     }
     /// Tapping a word moves there, except while the voice is being followed: a stray tap mid-talk
-    /// must not throw the place away.
-    var tapMovesCursor: Bool { !active || snapshot.status != .tracking }
+    /// must not throw the place away. Once the place is lost, a tap is how the speaker finds it.
+    var tapMovesCursor: Bool {
+        switch snapshot.status {
+        case .tracking: !active
+        case .uncertain: !active || lost
+        default: true
+        }
+    }
+
+    private func noticeLostPlace() {
+        lostLater?.cancel()
+        lost = false
+        guard snapshot.status == .uncertain else { return }
+        lostLater = Task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { lost = true }
+        }
+    }
 
     // MARK: Moving by hand
 
@@ -125,6 +147,9 @@ import TeleprompterCore
                 } catch is CancellationError {
                 } catch {
                     self.error = "Listening stopped: \(error.localizedDescription)"
+                }
+                if capture.lostMicrophone {
+                    self.notice = "Listening stopped: the microphone was disconnected. Tap the mic to start again."
                 }
                 await self.finishListening()
             }

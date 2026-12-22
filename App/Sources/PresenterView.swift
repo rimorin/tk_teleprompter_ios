@@ -21,7 +21,7 @@ struct PresenterView: View {
         ZStack {
             Color(palette.bg).ignoresSafeArea()
             ScriptView(
-                script: model.script, sections: model.sections, snapshot: model.snapshot,
+                script: model.script, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
                 jumpRange: model.jumpSnippet?.range, display: settings.display, palette: palette,
                 onTap: model.tapMovesCursor ? { model.goTo($0) } : nil
             )
@@ -264,21 +264,21 @@ struct StatusPill: View {
         if model.starting { return ("Starting…", .yellow) }
         switch model.snapshot.status {
         case .idle: return ("Mic off", .gray)
-        case .tracking:
+        case .uncertain where model.lost: return ("Finding your place", .yellow)
+        case .tracking, .uncertain:
             switch model.source {
             case .simulation: return ("Following (simulated)", .green)
             case .microphone: return ("Listening", .green)
             case .none: return ("Following", .green)
             }
         case .paused: return ("Paused", .orange)
-        case .uncertain: return ("Finding your place", .yellow)
         case .disconnected: return ("Disconnected", .red)
         }
     }
 
     private var hint: String? {
         switch model.snapshot.status {
-        case .uncertain: "Back on script, it finds you. Or tap where you are."
+        case .uncertain where model.lost: "Back on script, it finds you. Or tap where you are."
         case .paused: "Paused. Resume, or move through the script yourself."
         default: nil
         }

@@ -111,7 +111,7 @@ private struct ExternalDisplayView: View {
         if let model = Stage.shared.presenter {
             let palette = model.settings.display.theme.presenting(dark: true)
             ScriptView(
-                script: model.script, sections: model.sections, snapshot: model.snapshot,
+                script: model.script, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
                 jumpRange: nil, display: model.settings.display, palette: palette, onTap: nil
             )
             .background(Color(palette.bg))

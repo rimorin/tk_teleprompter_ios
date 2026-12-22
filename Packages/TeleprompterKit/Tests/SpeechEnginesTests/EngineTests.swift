@@ -18,6 +18,15 @@ import Testing
         #expect(t.tentative(.init(text: "all")).utterance == 1)
     }
 
+    @Test func endsTheUtteranceWhenTheEngineMergesWordsItFinalizes() {
+        var t = HypothesisTracker(stableAfterWords: 2)
+        // The core confirmed "we also set up the"; the engine finalizes it as "we also setup the".
+        _ = t.tentative(.init(text: "we also set up the four screens"))
+        let done = t.final(.init(text: "we also setup the"))
+        #expect(done.ended && done.utterance == 0)
+        #expect(t.tentative(.init(text: "four screens")).utterance == 1)
+    }
+
     @Test func cutsAGrowingTranscriptIntoUtterances() {
         var t = RunningTranscript()
         #expect(t.update("good morn") == [UtteranceHypothesis(utterance: 0, text: "good morn", ended: false)])

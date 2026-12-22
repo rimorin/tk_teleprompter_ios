@@ -9,6 +9,8 @@ struct ScriptView: UIViewRepresentable {
     let script: ParsedScript
     let sections: [ScriptSection]
     let snapshot: TrackingSnapshot
+    /// Outline the marker: the place has been lost for a moment.
+    let lost: Bool
     let jumpRange: ClosedRange<Int>?
     let display: DisplaySettings
     let palette: Palette
@@ -20,7 +22,7 @@ struct ScriptView: UIViewRepresentable {
     func updateUIView(_ view: ScriptTextView, context: Context) {
         view.onTap = onTap
         view.show(script: script, display: display, palette: palette)
-        view.highlight(snapshot: snapshot, sections: sections, jumpRange: jumpRange)
+        view.highlight(snapshot: snapshot, lost: lost, sections: sections, jumpRange: jumpRange)
     }
 }
 
@@ -115,7 +117,7 @@ final class ScriptTextView: UITextView {
 
     private var painted = Paint()
 
-    func highlight(snapshot: TrackingSnapshot, sections: [ScriptSection], jumpRange: ClosedRange<Int>?) {
+    func highlight(snapshot: TrackingSnapshot, lost: Bool, sections: [ScriptSection], jumpRange: ClosedRange<Int>?) {
         guard let palette, !script.tokens.isEmpty else { return }
         let spokenEnd = snapshot.confirmed.map { script.tokens[$0].endOffset } ?? 0
         let paint = Paint(
@@ -152,7 +154,6 @@ final class ScriptTextView: UITextView {
         let section = sections.first { focus <= $0.lastTokenId }
         let range =
             if let section, section.bullet { span(section.firstTokenId, section.lastTokenId) } else { span(focus, focus) }
-        let lost = snapshot.status == .uncertain
         guard range != focusRange || lost != self.lost else { return }
         self.lost = lost
         bulletFocus = section?.bullet ?? false
