@@ -67,12 +67,13 @@ Before calling work done: `swift test`, the app build, and the UI test all pass.
 Build, commit, push and upload only when the user asks: "don't build first" means change and
 check the code, then stop. When they say ship:
 
-1. Matcher changes first: commit them in `../talk_teleprompter`, then `scripts/sync-core.sh`.
+1. Matcher changes first, in `../talk_teleprompter` on `main` (its `pnpm verify` must pass; the
+   bundle's entry is `packages/shared/src/native.ts`). Commit there, then `scripts/sync-core.sh`.
    `SOURCE` must name that commit, never one ending in `-dirty`. Then `swift test`.
 2. Raise `CURRENT_PROJECT_VERSION` in `project.yml` by one.
 3. Commit as `Build 1.0 (N): <what a tester will notice>`, with a few lines of detail.
 4. Before every push run
-   `! git diff --cached | grep -E "BEGIN PRIVATE|$ASC_KEY_ID|$ASC_ISSUER_ID|<user's work email domain>"`.
+   `! git diff --cached | grep -E -- "-----BEGIN PRIVATE|$ASC_KEY_ID|$ASC_ISSUER_ID|<user's work email domain>"`.
 5. `scripts/upload.sh` with the key and issuer IDs as environment variables only. Never write
    them, the `.p8` key or the user's email into a repo file, a commit or a log.
 6. Wait until the build's `processingState` is `VALID`, then attach it to the version being
