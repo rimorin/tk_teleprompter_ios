@@ -401,8 +401,17 @@ var TeleprompterCore = (() => {
     const stop = new Set(config.stopWords.map(wordKey));
     const n = Math.max(1, keys.length);
     const idf = keys.map((k) => stop.has(k) || !k ? 0 : Math.log(1 + n / counts.get(k)));
+    const ids = /* @__PURE__ */ new Map();
+    const keyIds = Int32Array.from(keys, (k, p) => {
+      const id = `${k}|${altKeys[p]?.join(" ") ?? ""}`;
+      if (!ids.has(id)) ids.set(id, ids.size);
+      return ids.get(id);
+    });
     return {
       config,
+      keyIds,
+      keyCount: ids.size,
+      wordCosts: /* @__PURE__ */ new Map(),
       tokenCount: script.tokens.length,
       tokenIds,
       positionAtOrBefore,
@@ -716,9 +725,9 @@ var TeleprompterCore = (() => {
   }
   function substitution(ctx, w, p) {
     const key = ctx.keys[p];
-    if (w === key || ctx.altKeys[p]?.includes(w)) return [0, true];
-    if (isFuzzy(ctx, w, key)) return [ctx.config.costs.fuzzy, true];
-    return [ctx.config.costs.substitution, false];
+    if (w === key || ctx.altKeys[p]?.includes(w)) return 0;
+    if (isFuzzy(ctx, w, key)) return ctx.config.costs.fuzzy;
+    return ctx.config.costs.substitution;
   }
   function alignPhrase(ctx, phrase, lo, hi) {
     const m = phrase.length;
@@ -740,10 +749,19 @@ var TeleprompterCore = (() => {
     for (let i = 1; i <= m; i++) {
       const word = phrase[i - 1];
       const ins = insCost(word);
+      let row = ctx.wordCosts.get(word);
+      if (!row) {
+        if (ctx.wordCosts.size > 2e3) ctx.wordCosts.clear();
+        row = new Float32Array(ctx.keyCount).fill(-1);
+        ctx.wordCosts.set(word, row);
+      }
       for (let j = 1; j <= w; j++) {
         const p = lo + j - 1;
         const idx = i * cols + j;
-        const [subCost, isMatch] = substitution(ctx, word, p);
+        const id = ctx.keyIds[p];
+        let subCost = row[id];
+        if (subCost < 0) subCost = row[id] = substitution(ctx, word, p);
+        const isMatch = subCost < costs.substitution;
         let best = cost[(i - 1) * cols + j - 1] + subCost;
         let bestOp = 1 /* Sub */;
         const insTotal = cost[(i - 1) * cols + j] + ins;
@@ -875,7 +893,8 @@ var TeleprompterCore = (() => {
       const at2 = outlineAt(ctx, next.confirmedTokenId);
       next = at2 ? updateOutlineConfirmed(ctx, next, at2, finalWords, added) : updateConfirmed(ctx, next, finalWords, added);
       const pending = next.pendingJump;
-      next = { ...next, jumpSuggestion: pending ? ctx.tokenIds[pending.position] : null };
+      const kept = next.lastDecision?.kind === "none" ? next.jumpSuggestion : null;
+      next = { ...next, jumpSuggestion: pending ? ctx.tokenIds[pending.position] : kept };
     }
     const at = outlineAt(ctx, next.confirmedTokenId);
     return at ? updateOutlineTentative(ctx, next, at, interimWords, change === "interim") : updateTentative(ctx, next, finalWords, interimWords, change === "interim");
@@ -1001,14 +1020,15 @@ var TeleprompterCore = (() => {
     const cands = alignPhrase(ctx, c.phrase, 0, ctx.keys.length - 1);
     return c.score - competitorScore(ctx, cands, c.endPosition) >= ctx.config.farUniquenessMargin ? c : null;
   }
-  function bestFar(ctx, phrase, anchorPos) {
+  function bestFar(ctx, phrase, anchorPos, behind = false) {
     const cfg = ctx.config;
     for (let s = 0; phrase.length - s >= cfg.farMinWords; s++) {
       const sub = phrase.slice(s);
       const cands = alignPhrase(ctx, sub, 0, ctx.keys.length - 1);
       let best = null;
       for (const c of cands) {
-        if (c.endPosition <= anchorPos + 1) continue;
+        const outside = c.endPosition > anchorPos + 1 || behind && c.endPosition < anchorPos - cfg.localBackSlack;
+        if (!outside) continue;
         if (!best || c.score > best.score + 1e-9) best = c;
       }
       if (!best) continue;
@@ -1048,7 +1068,7 @@ var TeleprompterCore = (() => {
       cfg.minLocalWords,
       cfg.localThreshold
     );
-    for (let cut = 1; (!local || local.endPosition <= anchorPos) && cut < newWords; cut++) {
+    for (let cut = 1; (!local || local.endPosition <= anchorPos) && cut < Math.min(newWords, added); cut++) {
       const truncated = finalWords.slice(0, finalWords.length - cut).slice(-cfg.phraseWords);
       if (truncated.length < cfg.minLocalWords) break;
       const candidate = bestLocal(
@@ -1156,7 +1176,7 @@ var TeleprompterCore = (() => {
     let jumpSuggestion = state.jumpSuggestion;
     if (onTrack) jumpSuggestion = null;
     else if (keepOnMiss && phrase.length >= cfg.farMinWords) {
-      const far = bestFar(ctx, phrase, anchorPos);
+      const far = bestFar(ctx, phrase, anchorPos, true);
       if (far) jumpSuggestion = ctx.tokenIds[far.endPosition];
     }
     return tentativeTokenId === state.tentativeTokenId && jumpSuggestion === state.jumpSuggestion ? state : { ...state, tentativeTokenId, jumpSuggestion };
