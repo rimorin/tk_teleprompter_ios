@@ -70,10 +70,12 @@ struct DisplaySettings: Codable, Equatable {
     var mirrored = false
     var theme = Theme.system
 
-    func font(size: Double? = nil) -> UIFont {
-        let base = UIFont.systemFont(ofSize: size ?? fontSize, weight: .medium)
-        guard typeface == .serif, let serif = base.fontDescriptor.withDesign(.serif) else { return base }
-        return UIFont(descriptor: serif, size: size ?? fontSize)
+    func font(size: Double? = nil, bold: Bool = false, italic: Bool = false) -> UIFont {
+        let size = size ?? fontSize
+        var descriptor = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .medium).fontDescriptor
+        if typeface == .serif { descriptor = descriptor.withDesign(.serif) ?? descriptor }
+        if italic { descriptor = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) ?? descriptor }
+        return UIFont(descriptor: descriptor, size: size)
     }
 }
 

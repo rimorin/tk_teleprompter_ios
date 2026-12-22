@@ -55,7 +55,7 @@ struct RootView: View {
 
     private func present(_ script: Script) {
         do {
-            let model = try PresenterModel(source: script.text, settings: settings)
+            let model = try PresenterModel(source: script.text, formatting: script.formatting, settings: settings)
             if let place = places[script.id] {
                 if place.text == script.text {
                     model.goTo(place.tokenId)
@@ -111,7 +111,7 @@ private struct ExternalDisplayView: View {
         if let model = Stage.shared.presenter {
             let palette = model.settings.display.theme.presenting(dark: true)
             ScriptView(
-                script: model.script, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
+                script: model.script, formatting: model.formatting, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
                 jumpRange: nil, display: model.settings.display, palette: palette, onTap: nil
             )
             .background(Color(palette.bg))

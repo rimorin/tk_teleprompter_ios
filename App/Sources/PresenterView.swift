@@ -21,7 +21,7 @@ struct PresenterView: View {
         ZStack {
             Color(palette.bg).ignoresSafeArea()
             ScriptView(
-                script: model.script, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
+                script: model.script, formatting: model.formatting, sections: model.sections, snapshot: model.snapshot, lost: model.lost,
                 jumpRange: model.jumpSnippet?.range, display: settings.display, palette: palette,
                 onTap: model.tapMovesCursor ? { model.goTo($0) } : nil
             )

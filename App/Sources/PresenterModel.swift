@@ -10,6 +10,7 @@ import TeleprompterCore
     enum Source { case none, microphone, simulation }
 
     let script: ParsedScript
+    let formatting: Formatting?
     let sections: [ScriptSection]
     let settings: AppSettings
     private(set) var snapshot = TrackingSnapshot.initial {
@@ -38,9 +39,10 @@ import TeleprompterCore
     private var observers: [NSObjectProtocol] = []
     let log = SessionLog()
 
-    init(source text: String, settings: AppSettings) throws {
+    init(source text: String, formatting: Formatting?, settings: AppSettings) throws {
         core = try CoreSession(source: text)
         script = core.script
+        self.formatting = formatting
         sections = script.sections(bullets: core.bullets)
         self.settings = settings
         scriptTerms = Self.rareWords(script)

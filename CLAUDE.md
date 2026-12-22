@@ -97,6 +97,8 @@ framed with captions. Support is GitHub Issues; no personal email anywhere.
 
 - `App/Sources`: the SwiftUI app. `PresenterModel` owns the core session, mic, engine and safety
   stops; `ScriptView` is a TextKit 1 `UITextView` (word rects, cheap recoloring, own scrolling).
+  `ScriptEditor` is a `UITextView` too: it keeps pasted bold, italic, underline, indents and list
+  bullets as `Formatting` runs beside the plain text the matcher reads, so offsets must stay equal.
 - `App/UITests`: the smoke test. `App/Resources`: privacy manifest, bench recording, and the app
   icon `AppIcon.icon` (Icon Composer format: hand-written `icon.json` plus flat white SVG layers on
   a 1024 canvas). Preview every appearance with

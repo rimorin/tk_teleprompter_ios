@@ -41,8 +41,8 @@ and runs the web app's matcher unchanged, so both follow a speaker the same way.
   a **Jump to** button offers the spot. It never runs ahead, and it never moves back unless the
   speaker taps.
 - **Stray taps do nothing.** While the mic is on, the dock's buttons act only on a 0.6 s hold.
-- **Scripts or outlines.** Paste or import plain text, Markdown or RTF. Bullet outlines are followed
-  point by point.
+- **Scripts or outlines.** Paste or import plain text, Markdown or RTF. Bold, italics, underlines,
+  indents and bullets carry over to the stage. Bullet outlines are followed point by point.
 - **Made for the stage.** Five themes (Graphite, Cosmic, Ember, Aurora, Daylight) or match the
   system, mirrored text for beam-splitter glass, and the script on an external display.
 - **Try it without a mic.** A practice run plays a simulated speaker through the script.

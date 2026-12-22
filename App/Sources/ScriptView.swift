@@ -7,6 +7,7 @@ import UIKit
 /// characters on every word, and scrolling the app drives itself.
 struct ScriptView: UIViewRepresentable {
     let script: ParsedScript
+    let formatting: Formatting?
     let sections: [ScriptSection]
     let snapshot: TrackingSnapshot
     /// Outline the marker: the place has been lost for a moment.
@@ -21,7 +22,7 @@ struct ScriptView: UIViewRepresentable {
 
     func updateUIView(_ view: ScriptTextView, context: Context) {
         view.onTap = onTap
-        view.show(script: script, display: display, palette: palette)
+        view.show(script: script, formatting: formatting, display: display, palette: palette)
         view.highlight(snapshot: snapshot, lost: lost, sections: sections, jumpRange: jumpRange)
     }
 }
@@ -33,6 +34,9 @@ final class ScriptTextView: UITextView {
     private let marker = UIView()
     private let underline = UIView()
     private var script = ParsedScript.empty
+    private var formatting: Formatting?
+    /// The script as styled before any highlight, to restore its own underlines under a jump target.
+    private var styled = NSAttributedString()
     private var display: DisplaySettings?
     private var palette: Palette?
     private var focusRange: NSRange?
@@ -65,19 +69,28 @@ final class ScriptTextView: UITextView {
 
     // MARK: Text and look
 
-    func show(script: ParsedScript, display: DisplaySettings, palette: Palette) {
-        guard script.source != self.script.source || display != self.display || palette != self.palette else { return }
+    func show(script: ParsedScript, formatting: Formatting?, display: DisplaySettings, palette: Palette) {
+        guard script.source != self.script.source || formatting != self.formatting || display != self.display
+            || palette != self.palette
+        else { return }
         let restyleOnly = script.source == self.script.source
         self.script = script
+        self.formatting = formatting
         self.display = display
         self.palette = palette
 
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = display.lineHeight
         paragraph.paragraphSpacing = display.fontSize * 0.6
-        attributedText = NSAttributedString(
+        let text = NSMutableAttributedString(
             string: script.source,
             attributes: [.font: display.font(), .foregroundColor: palette.fg, .paragraphStyle: paragraph])
+        // Half-width indents: a stage line holds far fewer words than a page's.
+        formatting?.apply(to: text, paragraph: paragraph, em: display.fontSize / 2) {
+            display.font(bold: $0, italic: $1)
+        }
+        styled = text
+        attributedText = text
         backgroundColor = palette.bg
         indicatorStyle = palette.isDark ? .white : .black
         marker.backgroundColor = palette.accent.withAlphaComponent(0.26)
@@ -139,7 +152,13 @@ final class ScriptTextView: UITextView {
                 }
             }
             if paint.jump != painted.jump {
-                if let old = painted.jump { textStorage.removeAttribute(.underlineStyle, range: old) }
+                if let old = painted.jump {
+                    textStorage.removeAttribute(.underlineStyle, range: old)
+                    textStorage.removeAttribute(.underlineColor, range: old)
+                    styled.enumerateAttribute(.underlineStyle, in: old) { value, range, _ in
+                        if let value { textStorage.addAttribute(.underlineStyle, value: value, range: range) }
+                    }
+                }
                 if let new = paint.jump {
                     textStorage.addAttributes(
                         [.underlineStyle: NSUnderlineStyle([.single, .patternDash]).rawValue, .underlineColor: palette.accent],

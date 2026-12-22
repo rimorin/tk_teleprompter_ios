@@ -5,6 +5,7 @@ struct Script: Codable, Identifiable, Hashable {
     var id = UUID()
     var title: String
     var text: String
+    var formatting: Formatting?
     var modified = Date()
 
     /// The title, or the script's first line when it has none.
@@ -32,8 +33,8 @@ struct Script: Codable, Identifiable, Hashable {
 
     func script(_ id: Script.ID) -> Script? { scripts.first { $0.id == id } }
 
-    @discardableResult func add(title: String = "", text: String = "") -> Script {
-        let script = Script(title: title, text: String(text.prefix(Self.maxCharacters)))
+    @discardableResult func add(title: String = "", text: String = "", formatting: Formatting? = nil) -> Script {
+        let script = Script(title: title, text: String(text.prefix(Self.maxCharacters)), formatting: formatting)
         scripts.insert(script, at: 0)
         save()
         return script

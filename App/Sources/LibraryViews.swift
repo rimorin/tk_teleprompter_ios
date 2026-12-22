@@ -47,8 +47,8 @@ struct LibraryView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: Self.importTypes) { result in
             do {
                 let url = try result.get()
-                let text = try Self.read(url)
-                path.append(library.add(title: url.deletingPathExtension().lastPathComponent, text: text).id)
+                let (text, formatting) = try Self.read(url)
+                path.append(library.add(title: url.deletingPathExtension().lastPathComponent, text: text, formatting: formatting).id)
             } catch {
                 importError = error.localizedDescription
             }
@@ -63,13 +63,15 @@ struct LibraryView: View {
 
     static let importTypes: [UTType] = [.plainText, .rtf, UTType("net.daringfireball.markdown") ?? .plainText]
 
-    static func read(_ url: URL) throws -> String {
+    static func read(_ url: URL) throws -> (String, Formatting?) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rtf) == true {
-            return try NSAttributedString(url: url, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil).string
+            let rtf = try NSAttributedString(url: url, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+            let formatting = Formatting(rtf)
+            return (rtf.string, formatting.runs.isEmpty ? nil : formatting)
         }
-        return try String(contentsOf: url, encoding: .utf8)
+        return (try String(contentsOf: url, encoding: .utf8), nil)
     }
 }
 
@@ -78,17 +80,13 @@ struct EditorView: View {
     @State var script: Script
     let present: (Script) -> Void
     @State private var stats: ScriptStats?
-    @FocusState private var editing: Bool
+    @State private var editing = false
 
     /// Speaking pace for the time estimate, as on the web.
     private static let wordsPerMinute = 140.0
 
     var body: some View {
-        TextEditor(text: $script.text)
-            .font(.body)
-            .focused($editing)
-            .scrollDismissesKeyboard(.interactively)
-            .padding(.horizontal, 12)
+        ScriptEditor(script: $script, editing: $editing)
             .overlay(alignment: .topLeading) {
                 if script.text.isEmpty {
                     Text("Write or paste your script. Blank lines separate paragraphs; lines starting with - or 1. are outline points.")
