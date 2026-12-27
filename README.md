@@ -34,6 +34,58 @@ When they mishear too many words, the app loses the speaker's place, and a telep
 that on stage can't be trusted. So the project went back to the web app, which uses a cloud speech
 service.
 
+### Why a cloud service is the better choice, even though it is slower
+
+A cloud service adds a delay: every word travels to a server and back before the script can move.
+The phone has no such trip. For a teleprompter that delay is a small price, because a late word
+and a wrong word cost very different things.
+
+```mermaid
+flowchart TB
+  subgraph phone["On the phone (this app)"]
+    direction LR
+    m1[Microphone] --> e1["Small model<br/>120M to 600M parameters"] --> w1["Words with no network delay,<br/>but more of them wrong"]
+  end
+  subgraph cloud["Cloud service (the web app)"]
+    direction LR
+    m2[Microphone] -- "audio out" --> e2["Large model<br/>on server hardware"] -- "words back" --> w2["Words a little later,<br/>but more of them right"]
+  end
+  phone ~~~ cloud
+```
+
+**A late word only delays the scroll. A wrong word can lose the speaker's place.**
+
+```mermaid
+flowchart LR
+  late["Word arrives<br/>a little late"] --> l2["Script moves<br/>a moment later"] --> l3["Speaker keeps reading:<br/>the next words are<br/>already on screen"]
+  wrong["Several words<br/>misheard in a row"] --> w2["Nothing matches<br/>the script"] --> w3["Script stops while<br/>the speaker reads on"] --> w4["Place lost<br/>mid-talk"]
+```
+
+Think of a page-turner for a pianist. One who turns half a beat late is fine, because the pianist
+has already read ahead. One who loses the place in the score stops the music.
+
+|                        | On the phone                                      | Cloud service                                                               |
+| ---------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| **Delay**              | No network trip                                   | A network trip. The web app locks a word in about a second after it is said |
+| **Accuracy in a room** | Not enough to hold the place through a whole talk | Holds the place, which is why the project uses it                           |
+| **Model size**         | Must fit a phone: a 250–700 MB download           | Not limited by the phone                                                    |
+| **Network**            | Not needed                                        | Needed for the whole talk                                                   |
+| **Audio**              | Never leaves the phone                            | Streamed to the speech service                                              |
+| **Cost**               | Free                                              | About $0.15–0.50 per hour of talking                                        |
+
+Why the phone models fall short:
+
+- **They have to be small.** A phone model must fit in memory and run for a whole talk without
+  draining the battery or overheating. A cloud model runs on server hardware with none of those
+  limits, so it can be much larger and cope better with accents, room echo and noise.
+- **The benchmark further down is the easy case.** It plays a clean synthetic voice into a Mac,
+  where the best engine mishears about 2% of words. A real voice in a real room is harder, and
+  that is where the place was lost.
+- **Limits of this comparison.** The phone engines and the cloud service were never scored on the
+  same recording, so there is no side-by-side accuracy figure here.
+
+### Other facts
+
 - **It never reached the App Store.** Version 1.0 was withdrawn from App Review on 22 December
   2026. It was only ever shared as TestFlight builds.
 - **The web app no longer builds the matcher for it.** The bundle in this repo comes from web
