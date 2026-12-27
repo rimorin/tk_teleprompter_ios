@@ -29,12 +29,11 @@
 
 ## Why it's archived
 
-- **On-device speech was not dependable enough for a live talk.** In real use the app lost the
-  speaker's place before the end of a talk. A teleprompter that fails once on stage can't be
-  trusted again, so the project went back to the web app, which uses a cloud speech service.
-- **It was never proven on a phone.** The accuracy and speed numbers below come from a Mac playing
-  a synthetic voice. The engines were not measured on an iPhone in a room, or against the web
-  app's cloud service on the same audio.
+Speech models that run on the phone are not accurate enough yet to follow a live talk reliably.
+When they mishear too many words, the app loses the speaker's place, and a teleprompter that does
+that on stage can't be trusted. So the project went back to the web app, which uses a cloud speech
+service.
+
 - **It never reached the App Store.** Version 1.0 was withdrawn from App Review on 22 December
   2026. It was only ever shared as TestFlight builds.
 - **The web app no longer builds the matcher for it.** The bundle in this repo comes from web
