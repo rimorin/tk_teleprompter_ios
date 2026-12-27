@@ -147,3 +147,7 @@ tinted appearances. Store decisions and their sources are in
 | `docs/research/`                              | The plan, the engine shortlist and the store research.                      |
 
 Rules for changing the code, for people and coding agents alike, are in [CLAUDE.md](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE). Third-party notices are in `App/Resources/Acknowledgements.txt`.
