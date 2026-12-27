@@ -2,7 +2,7 @@
 
 Scope: what Apple requires and what commonly gets apps rejected, applied to a solo-dev, iOS 27+, fully on-device voice teleprompter that downloads optional speech models (Parakeet EOU 120M and Nemotron 0.6B via FluidAudio/Core ML; Moonshine v2 via ONNX). Build 1.0 (1) is uploaded.
 
-Local facts checked in the iOS repo (`this repo`), not from the web:
+Local facts checked in the iOS repo, not from the web:
 
 - Package versions: FluidAudio 0.18.8 and moonshine-swift 0.1.6 (from `Packages/TeleprompterKit/Package.resolved`).
 - The app's `App/Resources/PrivacyInfo.xcprivacy` declares tracking false, no collected data types, and only `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`.

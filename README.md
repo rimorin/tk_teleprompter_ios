@@ -23,9 +23,27 @@
   <img src="docs/images/screen-5.jpg" width="19%" alt="Display settings">
 </p>
 
-> [!NOTE]
-> Parked. Version 1.0 was withdrawn from App Review on 22 December 2026, and the project's focus
-> is back on the web app. Builds up to 8 stay on TestFlight for internal testing.
+> [!WARNING]
+> **Archived on 27 December 2026. This app is no longer developed or supported.** Use the
+> [web app](https://github.com/rimorin/tk_teleprompter) instead.
+
+## Why it's archived
+
+- **On-device speech was not dependable enough for a live talk.** In real use the app lost the
+  speaker's place before the end of a talk. A teleprompter that fails once on stage can't be
+  trusted again, so the project went back to the web app, which uses a cloud speech service.
+- **It was never proven on a phone.** The accuracy and speed numbers below come from a Mac playing
+  a synthetic voice. The engines were not measured on an iPhone in a room, or against the web
+  app's cloud service on the same audio.
+- **It never reached the App Store.** Version 1.0 was withdrawn from App Review on 22 December
+  2026. It was only ever shared as TestFlight builds.
+- **The web app no longer builds the matcher for it.** The bundle in this repo comes from web
+  commit `cd9e141`. The web repo removed that build on 27 December 2026, so `scripts/sync-core.sh`
+  no longer works against its `main`, and matcher changes made there since are not in this app.
+
+The code stays here as a reference: a SwiftUI teleprompter, four on-device speech engines behind
+one protocol, and a TypeScript matcher running in JavaScriptCore. The rest of this page describes
+the app as it was when work stopped.
 
 Spoken is the iPhone version of [talk_teleprompter](https://github.com/rimorin/tk_teleprompter).
 The web app streams audio to a cloud speech service. Spoken recognizes speech on the phone instead,
